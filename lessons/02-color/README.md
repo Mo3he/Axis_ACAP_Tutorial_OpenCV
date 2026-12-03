@@ -1,0 +1,244 @@
+---
+title: Check a color
+summary: Pick an area and its color on the app's own settings page, and send an event when the color changes. A warning light, a colored part, a door left open.
+time: 40 minutes
+needs: Lesson 1
+code: yes
+---
+
+# Lesson 2: Check a color
+
+## What you'll learn
+
+- How to measure the **average color** of an area, and compare colors
+- A **settings page** that shows the camera's picture, where you drag a box, using only the camera's own APIs
+- How a page can read a **color from the picture**, and how an app **saves a setting itself**
+- How to keep an event **steady**, so it doesn't flicker on and off
+
+## The idea
+
+Many checks come down to one question: is this area still the right color? A machine's status light is green, not red. A colored part is on the conveyor. A blue door is closed, so you see the door and not the room behind it.
+
+The app has a settings page with a picture from the camera. You drag a box over the area to check, and choose the color it should have: click a spot in the picture, or pick a color. Once a second the app compares the area's average color with it. While the color matches, a stateful event, **Color matches**, is on. Any camera rule can use it: record video, send a notification, switch an output.
+
+| Setting | What it is |
+| --- | --- |
+| `Area` | The area: left, top, width and height, in percent of the picture |
+| `Color` | The target color, such as `#404f3b`. Empty means: take the area's color now. |
+| `Tolerance` | How far red, green and blue may each be from the target, 1 to 255 |
+| `Camera` | Which view to look at: `1`, or a view area such as `2` |
+| `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
+
+## Build, install and run
+
+If you opened a new terminal, load `camera.env` first. Then stop lesson 1's app, and build, install and start this one:
+
+<!-- tabs:install -->
+### cam.sh
+
+```sh
+cam.sh stop ocv_hello
+cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
+./build.sh
+cam.sh install build/OpenCV_2_Color_1_0_0_aarch64.eap
+cam.sh start ocv_color
+```
+
+### curl
+
+```sh
+curl --anyauth -u "$CAM_USER:$CAM_PASS" \
+  "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_hello"
+cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
+./build.sh
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_0_aarch64.eap \
+  "http://$CAM/axis-cgi/applications/upload.cgi"
+curl --anyauth -u "$CAM_USER:$CAM_PASS" \
+  "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_color"
+```
+<!-- /tabs -->
+
+Then open the settings page: in the camera's web page, go to **Apps**, and click **Open** on **OpenCV 2 Color**. Or go straight to `http://<camera address>/local/ocv_color/index.html`.
+
+![The settings page: the area over a plant's leaves, and their green as the target color](images/page.webp)
+
+Drag a box over something with a clear color. Click a spot in it to take its color, or choose one with the color picker. Then press **Save**.
+
+## What you should see
+
+The page shows the app's latest log lines. In the picture above, the color was taken from one spot of the leaves; the whole area is a little different, but well within the tolerance:
+
+```text
+Area #44543e, target #404f3b, difference 5 (tolerance 30): match
+Area #44543e, target #404f3b, difference 5 (tolerance 30): match
+```
+
+Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:
+
+<!-- tabs:install -->
+### cam.sh
+
+```sh
+cam.sh set ocv_color Color "#ff0000"
+```
+
+### curl
+
+```sh
+curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?action=update" \
+  --data-urlencode "root.ocv_color.Color=#ff0000"
+```
+<!-- /tabs -->
+
+```text
+Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match
+Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match
+Event: the color no longer matches
+```
+
+Choose the color again on the page to go back.
+
+To see the event, make a rule in the camera: **System -> Events -> Rules -> Add a rule**, with the condition **Application -> OpenCV 2 Color -> Color matches**, and an action such as **Send notification** or **Overlay text**, as in [Foundations lesson 3](https://axis.mohome.net/Axis_ACAP_Tutorials/03-events/).
+
+## How the settings page works
+
+Open [`app/html/index.html`](app/html/index.html). In [Foundations lesson 4](https://axis.mohome.net/Axis_ACAP_Tutorials/04-web-ui/), the app ran its own small web server for its page. This page needs none: it talks to the camera's **own APIs**, the same VAPIX requests `cam.sh` sends. You're logged in to the camera, so the page may use them.
+
+| The page wants to | It asks the camera for |
+| --- | --- |
+| Show a picture | `/axis-cgi/jpg/image.cgi?camera=1&resolution=640x360` |
+| Read the settings | `/axis-cgi/param.cgi?action=list&group=root.ocv_color` |
+| Save them | `/axis-cgi/param.cgi?action=update&root.ocv_color.Area=...` |
+| Show the app's log | `/axis-cgi/admin/systemlog.cgi?appname=ocv_color` |
+
+The manifest makes it the app's page, with an **Open** button:
+
+```json
+"settingPage": "index.html",
+```
+
+The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the camera may give it another size than it asked for, such as 1440x1080 on AXIS OS 11. The page saves the box in **percent** of the picture, so it's right at any size.
+
+**Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A page may read a picture's pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 5 apart.
+
+## How the code works
+
+Open [`app/main.cpp`](app/main.cpp). Frames come in as in lesson 1; settings and events work as in Foundations lessons 2 and 3.
+
+### 1. Only the area, in color
+
+```cpp
+cv::Rect a(config.area.x & ~1, config.area.y & ~1, config.area.width & ~1, config.area.height & ~1);
+cv::cvtColorTwoPlane(gray(a), uv(cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2)),
+                     area_bgr, cv::COLOR_YUV2BGR_NV12);
+cv::Scalar seen = cv::mean(area_bgr);
+```
+
+Only the area is turned into color, not the whole picture. Its UV part is the same rectangle at half the size. `& ~1` makes the numbers even, because each U, V pair covers 2x2 pixels.
+
+### 2. Settings the app saves itself
+
+```cpp
+ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
+...
+if (!config.have_color) {
+    ax_parameter_set(params, "Color", seen_hex, TRUE, &perror);
+```
+
+An app can change its own settings with `ax_parameter_set`, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when `Color` is empty, for example when you set it with `cam.sh set ocv_color Color ""`, it takes the area's current color as the target, and saves it.
+
+### 3. Compare
+
+```cpp
+for (int i = 0; i < 3; i++) {
+    difference = MAX(difference, (int)std::fabs(seen[i] - config.color[i]));
+}
+bool match = difference <= config.tolerance;
+```
+
+The difference is the biggest of the three: blue, green and red. So a tolerance of 30 means each may be up to 30 away from the target. Light changes colors, more than you'd think: in a room with daylight, you'll need a higher tolerance than under a fixed lamp.
+
+### 4. Keep the event steady
+
+```cpp
+steady = match == matching ? 0 : steady + 1;
+if (steady >= STEADY_SECONDS) {
+    matching = match;
+    send_event(events, event_id, matching, seen_hex);
+```
+
+The event only follows a new answer once it has lasted `STEADY_SECONDS`, two seconds. A hand waved past the area doesn't switch it off and on again. The event also carries the color that was seen, so a rule or another system can show it.
+
+### 5. Events in a frame loop
+
+```cpp
+while (g_main_context_iteration(NULL, FALSE)) {
+}
+```
+
+The axevent library does its work in GLib's main loop, but this app runs its own loop, waiting for frames. So after each frame it lets GLib do whatever is waiting, such as finishing the event declaration. [Computer vision lesson 4](https://axis.mohome.net/Axis_ACAP_Tutorial_CV/04-act/) uses the same trick.
+
+## Try it yourself
+
+1. **Several areas.** Check two areas, each with its own color and event, such as two status lights.
+2. **Brightness only.** Some checks don't need color: is the lamp on? Compare only the brightness of the area, from the gray image.
+3. **Hue instead.** Turn the area into HSV with `cv::cvtColor(area_bgr, hsv, cv::COLOR_BGR2HSV)`, and compare only the **hue**, the color itself. It changes much less with the light than red, green and blue do.
+4. **Show it on the video.** Put the color that was seen on the video with an overlay text rule.
+
+## Build it with AI
+
+An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.
+
+**Understand it.** In **Ask** mode:
+
+```text
+Explain how the settings page in lessons/02-color takes a color from the picture, and how the page and the app share the Area and Color settings.
+```
+
+**Change it.** This is exercise 3 from *Try it yourself*. In **Agent** mode:
+
+```text
+In lessons/02-color/app/main.cpp, compare only the hue of the area with the hue of the target color, using OpenCV's HSV conversion. Keep the Tolerance setting, now in hue steps. Then build the lesson with ./build.sh and fix any errors.
+```
+
+**Check its work** before you keep it:
+
+- OpenCV's hue goes from 0 to 179, and it wraps around: 2 and 178 are both red, only 4 apart.
+- Gray, black and white have no real hue. A check of a gray area needs the brightness too.
+
+**When it goes wrong**, paste the exact lines, not a description of them:
+
+```text
+The app says "no match" although the area hasn't changed:
+<paste the app's log lines>
+```
+
+> [!NOTE]
+> **What we saw.** Copilot compared the hues correctly, wrapping around at red, and limited `Tolerance` to 90. But it kept the default of 30, which now allows a wide range of hues, and it didn't update the settings page, which still says 1 to 255.
+
+## If something goes wrong
+
+<details>
+<summary>The settings page shows no picture</summary>
+
+The page asks for a picture of the size in `FrameSize`, which the app saves when it starts. Open `http://<camera address>/axis-cgi/jpg/image.cgi?resolution=640x360` in the browser to see the camera's answer. If the camera doesn't offer that size, pick one it lists for `WIDTH` and `HEIGHT` in `main.cpp`, and build again.
+
+</details>
+
+<details>
+<summary>It never matches, or always matches</summary>
+
+Look at the log: the difference tells you how far off the color is. Raise `Tolerance` if the light changes a lot, lower it if two colors are close. Take the color again when the area looks right.
+
+</details>
+
+<details>
+<summary>The page says <em>Could not save</em></summary>
+
+Only administrators may change settings. Log in to the camera as an administrator.
+
+</details>
+
+## Next
+
+A color is one number. In [lesson 3](../03-gauge/README.md) the app reads a whole dial gauge: it finds the needle, and turns its angle into a value.

@@ -1,0 +1,313 @@
+// OpenCV 2: check the color of an area, and send an event when it matches.
+//
+// On the app's settings page you pick an area of the picture, and the color
+// it should have. Once a second the app checks: is the area's average color
+// within Tolerance of that color?
+// The answer is a stateful event, "Color matches", which any camera rule can
+// use: a warning light that is red instead of green, a missing colored part
+// on a conveyor, a door left open.
+//
+// Settings (on the settings page, or with cam.sh set):
+//   Area       left,top,width,height of the area, in percent of the picture
+//   Color      the target color as #rrggbb; empty means "take the area's
+//              color now"
+//   Tolerance  how far each of red, green and blue may be from the target
+//   Camera     which view to look at: 1, or a view area such as 2
+
+#include <axsdk/axevent.h>
+#include <axsdk/axparameter.h>
+#include <cmath>
+#include <glib.h>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <syslog.h>
+#include <vdo-buffer.h>
+#include <vdo-error.h>
+#include <vdo-map.h>
+#include <vdo-stream.h>
+#include <vdo-types.h>
+
+#define APP_NAME "ocv_color"
+#define APP_LABEL "OpenCV 2 Color"
+#define WIDTH 640
+#define HEIGHT 360
+#define FPS 5
+// A new answer must last this many seconds before the event follows it, so a
+// hand waved past the area doesn't switch it off and on again.
+#define STEADY_SECONDS 2
+
+static volatile sig_atomic_t running = 1;
+
+static void on_signal(int) {
+    running = 0;
+}
+
+// Camera: which view the app looks at. 1 is the camera's first view; with
+// view areas set up, the next numbers are the view areas.
+static unsigned read_camera(AXParameter* params) {
+    gchar* value    = NULL;
+    unsigned camera = 1;
+    if (ax_parameter_get(params, "Camera", &value, NULL)) {
+        camera = CLAMP(atoi(value), 1, 8);
+    }
+    g_free(value);
+    return camera;
+}
+
+// The settings, read again each second so changes apply at once.
+struct Settings {
+    cv::Rect area;     // in pixels
+    bool have_color;   // false: learn the color now
+    cv::Scalar color;  // blue, green, red: the order OpenCV keeps colors in
+    int tolerance;
+};
+
+// "40,40,20,20" (percent) to a rectangle in pixels, inside the picture.
+static cv::Rect parse_area(const char* text, int width, int height) {
+    double x = 40, y = 40, w = 20, h = 20;
+    if (sscanf(text, "%lf,%lf,%lf,%lf", &x, &y, &w, &h) != 4) {
+        syslog(LOG_WARNING, "Area '%s' is not left,top,width,height; using 40,40,20,20", text);
+        x = y = 40;
+        w = h = 20;
+    }
+    cv::Rect area(x * width / 100, y * height / 100, w * width / 100, h * height / 100);
+    area &= cv::Rect(0, 0, width, height);  // & keeps the part inside the picture
+    if (area.width < 2 || area.height < 2) {
+        area = cv::Rect(width / 2 - 10, height / 2 - 10, 20, 20);
+    }
+    return area;
+}
+
+static void read_settings(AXParameter* params, int width, int height, Settings* settings) {
+    gchar* value = NULL;
+    if (ax_parameter_get(params, "Area", &value, NULL)) {
+        settings->area = parse_area(value, width, height);
+    }
+    g_free(value);
+
+    unsigned r = 0, g = 0, b = 0;
+    value                = NULL;
+    settings->have_color = ax_parameter_get(params, "Color", &value, NULL) &&
+                           sscanf(value, "#%02x%02x%02x", &r, &g, &b) == 3;
+    settings->color      = cv::Scalar(b, g, r);
+    g_free(value);
+
+    value               = NULL;
+    settings->tolerance = 30;
+    if (ax_parameter_get(params, "Tolerance", &value, NULL)) {
+        settings->tolerance = CLAMP(atoi(value), 1, 255);
+    }
+    g_free(value);
+}
+
+static void to_hex(const cv::Scalar& bgr, char hex[8]) {
+    snprintf(hex, 8, "#%02x%02x%02x", (int)bgr[2], (int)bgr[1], (int)bgr[0]);
+}
+
+// Declare the stateful event, as in Foundations lesson 3. "active" is the
+// state; "color" tells rules and other systems the color that was seen.
+static guint declare_event(AXEventHandler* events) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    gboolean off            = FALSE;
+    ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "ColorMatch",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "ColorMatch",
+                                          "Color matches", NULL);
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
+    ax_event_key_value_set_add_key_value(set, "color", NULL, "", AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_mark_as_data(set, "color", NULL, NULL);
+
+    guint id      = 0;
+    GError* error = NULL;
+    if (!ax_event_handler_declare(events, set, FALSE, &id, NULL, NULL, &error)) {
+        syslog(LOG_ERR, "Could not declare the event: %s", error->message);
+        exit(EXIT_FAILURE);
+    }
+    ax_event_key_value_set_free(set);
+    return id;
+}
+
+static void send_event(AXEventHandler* events, guint id, gboolean active, const char* color) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_add_key_value(set, "color", NULL, color, AX_VALUE_TYPE_STRING, NULL);
+    AXEvent* event = ax_event_new2(set, NULL);
+    GError* error  = NULL;
+    if (!ax_event_handler_send_event(events, id, event, &error)) {
+        syslog(LOG_WARNING, "Could not send the event: %s", error->message);
+        g_error_free(error);
+    }
+    ax_event_free(event);
+    ax_event_key_value_set_free(set);
+}
+
+int main() {
+    openlog(APP_NAME, LOG_PID, LOG_USER);
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+
+    g_autoptr(GError) error = NULL;
+    AXParameter* params     = ax_parameter_new(APP_NAME, &error);
+    if (!params) {
+        syslog(LOG_ERR, "Could not open the settings: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    AXEventHandler* events = ax_event_handler_new();
+    guint event_id         = declare_event(events);
+
+    // 1. Frames, as in lesson 1.
+    g_autoptr(VdoMap) settings = vdo_map_new();
+    VdoPair32u resolution      = {.w = WIDTH, .h = HEIGHT};
+    unsigned camera            = read_camera(params);
+    vdo_map_set_uint32(settings, "channel", camera);
+    vdo_map_set_uint32(settings, "format", VDO_FORMAT_YUV);
+    vdo_map_set_string(settings, "subformat", "NV12");
+    vdo_map_set_pair32u(settings, "resolution", resolution);
+    vdo_map_set_double(settings, "framerate", FPS);
+    g_autoptr(VdoStream) stream = vdo_stream_new(settings, NULL, &error);
+    if (!stream) {
+        syslog(LOG_ERR, "Could not create the VDO stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    g_autoptr(VdoMap) info = vdo_stream_get_info(stream, &error);
+    if (!info) {
+        syslog(LOG_ERR, "Could not read stream info: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    int width  = vdo_map_get_uint32(info, "width", WIDTH);
+    int height = vdo_map_get_uint32(info, "height", HEIGHT);
+    int pitch  = vdo_map_get_uint32(info, "pitch", width);
+    syslog(LOG_INFO, "Camera %u, frames: %dx%d NV12, row pitch %d", camera, width, height, pitch);
+
+    // Tell the settings page the frame size, so it shows the same picture.
+    char frame_size[32];
+    snprintf(frame_size, sizeof(frame_size), "%dx%d", width, height);
+    ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
+    if (!vdo_stream_start(stream, &error)) {
+        syslog(LOG_ERR, "Could not start the stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+
+    Settings config = {cv::Rect(), false, cv::Scalar(), 30};
+    bool matching   = false;  // the state the event has
+    bool announced  = false;
+    int steady      = 0;  // seconds the other answer has lasted
+    unsigned frame  = 0;
+
+    while (running) {
+        g_autoptr(VdoBuffer) buffer = vdo_stream_get_buffer(stream, &error);
+        if (!buffer) {
+            if (!running) {
+                break;
+            }
+            if (g_error_matches(error, VDO_ERROR, VDO_ERROR_NO_DATA)) {
+                g_clear_error(&error);
+                continue;
+            }
+            if (vdo_error_is_expected(&error)) {
+                syslog(LOG_INFO, "Video restarted (%s), exiting", error->message);
+                break;
+            }
+            syslog(LOG_ERR, "Could not get a frame: %s", error->message);
+            return EXIT_FAILURE;
+        }
+
+        // axevent works through GLib's main loop, which this app doesn't run
+        // (it waits for frames instead). Let GLib handle whatever is pending,
+        // such as finishing the event declaration, after each frame.
+        while (g_main_context_iteration(NULL, FALSE)) {
+        }
+
+        if (frame++ % FPS == 0) {
+            // Another camera view: exit, and the camera starts the app again
+            // (runMode respawn), with a stream from the new view.
+            if (read_camera(params) != camera) {
+                syslog(LOG_INFO, "Camera changed, restarting");
+                break;
+            }
+            read_settings(params, width, height, &config);
+
+            // 2. The area's average color. Only the area is turned into
+            //    color. Its corners are made even (& ~1), because each U, V
+            //    pair covers 2x2 pixels.
+            uint8_t* data = (uint8_t*)vdo_buffer_get_data(buffer);
+            cv::Mat gray(height, width, CV_8UC1, data, pitch);
+            cv::Mat uv(height / 2, width / 2, CV_8UC2, data + (size_t)pitch * height, pitch);
+            cv::Rect a(config.area.x & ~1, config.area.y & ~1, config.area.width & ~1,
+                       config.area.height & ~1);
+            cv::Mat area_bgr;
+            cv::cvtColorTwoPlane(gray(a), uv(cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2)),
+                                 area_bgr, cv::COLOR_YUV2BGR_NV12);
+            cv::Scalar seen = cv::mean(area_bgr);
+            for (int i = 0; i < 3; i++) {
+                seen[i] = std::round(seen[i]);  // whole numbers, as in #rrggbb
+            }
+            char seen_hex[8];
+            to_hex(seen, seen_hex);
+
+            // 3. No target color yet: learn this one, and save it.
+            if (!config.have_color) {
+                GError* perror = NULL;
+                if (!ax_parameter_set(params, "Color", seen_hex, TRUE, &perror)) {
+                    syslog(LOG_WARNING, "Could not save the color: %s", perror->message);
+                    g_error_free(perror);
+                }
+                config.color      = seen;
+                config.have_color = true;
+                syslog(LOG_INFO, "Learned the target color %s", seen_hex);
+            }
+
+            // 4. Compare: the biggest difference of blue, green and red.
+            int difference = 0;
+            for (int i = 0; i < 3; i++) {
+                difference = MAX(difference, (int)std::fabs(seen[i] - config.color[i]));
+            }
+            bool match = difference <= config.tolerance;
+            char target_hex[8];
+            to_hex(config.color, target_hex);
+            syslog(LOG_INFO, "Area %s, target %s, difference %d (tolerance %d): %s", seen_hex,
+                   target_hex, difference, config.tolerance, match ? "match" : "no match");
+
+            // 5. Follow the answer once it has lasted STEADY_SECONDS.
+            steady = match == matching ? 0 : steady + 1;
+            if (steady >= STEADY_SECONDS) {
+                matching  = match;
+                steady    = 0;
+                announced = true;
+                send_event(events, event_id, matching, seen_hex);
+                syslog(LOG_INFO, "Event: the color %s", matching ? "matches" : "no longer matches");
+            } else if (!announced && frame > FPS) {
+                // Tell the camera the starting state once the declaration is
+                // in place, a second after the start.
+                announced = true;
+                send_event(events, event_id, matching, seen_hex);
+            }
+        }
+
+        if (!vdo_stream_buffer_unref(stream, &buffer, &error)) {
+            if (!vdo_error_is_expected(&error)) {
+                syslog(LOG_ERR, "Could not return the buffer: %s", error->message);
+                return EXIT_FAILURE;
+            }
+            g_clear_error(&error);
+        }
+    }
+
+    if (matching) {
+        send_event(events, event_id, FALSE, "");
+    }
+    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_free(events);
+    ax_parameter_free(params);
+    syslog(LOG_INFO, "Stopped");
+    return EXIT_SUCCESS;
+}

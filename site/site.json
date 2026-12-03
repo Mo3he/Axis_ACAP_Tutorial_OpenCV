@@ -1,0 +1,13 @@
+{
+  "repo": "Mo3he/Axis_ACAP_Tutorial_OpenCV",
+  "hub": {
+    "repo": "Mo3he/Axis_ACAP_Tutorials"
+  },
+  "title": "OpenCV on Axis cameras | Learn ACAP",
+  "shortTitle": "OpenCV",
+  "kicker": "Learn ACAP · OpenCV track",
+  "heroTitle": "Computer vision <span>without AI</span>",
+  "description": "Check a color, read a dial gauge, and notice when an area changes, with OpenCV on the camera's own processor. No AI model needed. Every lesson is a small app with a settings page, tested on real Axis cameras.",
+  "startButton": "Start lesson 1: add OpenCV",
+  "lessonsHeading": "Lessons"
+}

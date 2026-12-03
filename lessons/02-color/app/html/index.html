@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenCV 2 Color</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6fa;
+        --panel: #fff;
+        --ink: #152033;
+        --muted: #4f5d70;
+        --line: #d5dce6;
+        --accent: #1553c7;
+        font: 100%/1.55 system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d121a;
+          --panel: #161e2a;
+          --ink: #eef2f9;
+          --muted: #b0bccc;
+          --line: #2f3b4b;
+          --accent: #8db6ff;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1rem;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      main {
+        max-width: 44rem;
+        margin: auto;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 0.8rem;
+        padding: 1.2rem;
+        margin-bottom: 1rem;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      .picture {
+        position: relative;
+        line-height: 0;
+      }
+      .picture img {
+        width: 100%;
+        border-radius: 0.4rem;
+      }
+      .picture canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin: 0.8rem 0 0.2rem;
+      }
+      input,
+      button {
+        font: inherit;
+        padding: 0.45rem 0.8rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--line);
+      }
+      input {
+        background: var(--bg);
+        color: var(--ink);
+        width: 6rem;
+      }
+      button {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        margin: 0.8rem 0.4rem 0 0;
+      }
+      button.plain {
+        background: transparent;
+        color: var(--accent);
+      }
+      input[type="color"] {
+        width: 4rem;
+        height: 2.4rem;
+        padding: 0.15rem;
+        vertical-align: middle;
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font-size: 0.85rem;
+      }
+      #error {
+        color: #c62828;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>OpenCV 2 Color</h1>
+      <section>
+        <p class="muted">Drag a box over the area to check. Click a spot to take its color, or choose the color below. Then save.</p>
+        <div class="picture">
+          <img id="picture" alt="A picture from the camera" />
+          <canvas id="draw"></canvas>
+        </div>
+        <button id="refresh" class="plain" type="button">New picture</button>
+      </section>
+      <section>
+        <label for="color">Target color</label>
+        <input id="color" type="color" /> <span id="hex">...</span>
+        <label for="tolerance">Tolerance (1 to 255): how far red, green and blue may each be from the target</label>
+        <input id="tolerance" type="number" min="1" max="255" />
+        <div>
+          <button id="save" type="button">Save</button>
+        </div>
+      </section>
+      <section>
+        <p class="muted">The app's latest log lines</p>
+        <pre id="log">...</pre>
+      </section>
+      <p id="error"></p>
+    </main>
+    <script>
+      // This page talks to the camera's own APIs, so the app needs no web
+      // server: param.cgi reads and saves the settings, image.cgi gives a
+      // picture, and systemlog.cgi the app's log.
+      const APP = "ocv_color";
+      const $ = (id) => document.getElementById(id);
+      let area = null; // [left, top, width, height] in percent
+      let drag = null; // where the pointer went down, in percent
+      let moved = false;
+
+      async function getParams() {
+        const response = await fetch(`/axis-cgi/param.cgi?action=list&group=root.${APP}`);
+        const params = {};
+        for (const line of (await response.text()).split("\n")) {
+          const match = line.match(/^root\.[^.]+\.([^=]+)=(.*)$/);
+          if (match) params[match[1]] = match[2];
+        }
+        return params;
+      }
+
+      async function setParams(values) {
+        const query = new URLSearchParams({ action: "update" });
+        for (const [name, value] of Object.entries(values)) query.append(`root.${APP}.${name}`, value);
+        const text = await (await fetch(`/axis-cgi/param.cgi?${query}`)).text();
+        if (!text.startsWith("OK")) throw new Error(text);
+      }
+
+      // The app saves the size of its frames as FrameSize. Asking for a
+      // picture of the same size shows the same view as the app sees.
+      // Camera is the view the app looks at, so the page shows the same one.
+      let frameSize = "640x360";
+      let camera = "1";
+      function newPicture() {
+        $("picture").src = `/axis-cgi/jpg/image.cgi?camera=${camera}&resolution=${frameSize}&t=${Date.now()}`;
+      }
+
+      function drawArea() {
+        const canvas = $("draw");
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!area) return;
+        const [x, y, w, h] = area.map((v, i) => (v * (i % 2 ? canvas.height : canvas.width)) / 100);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#000";
+        ctx.strokeRect(x, y, w, h);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "#fff";
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      // The pointer position in percent of the picture.
+      function percent(event) {
+        const box = $("draw").getBoundingClientRect();
+        const x = ((event.clientX - box.left) / box.width) * 100;
+        const y = ((event.clientY - box.top) / box.height) * 100;
+        return [Math.min(Math.max(x, 0), 100), Math.min(Math.max(y, 0), 100)];
+      }
+
+      function showColor(hex) {
+        colorKnown = true;
+        $("color").value = hex;
+        $("hex").textContent = hex;
+      }
+
+      // The average color of a small square around a spot of the picture.
+      // The page may read the picture's pixels because it comes from the
+      // same camera (the same origin).
+      function colorAt([x, y]) {
+        const img = $("picture");
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const px = Math.round((x * canvas.width) / 100);
+        const py = Math.round((y * canvas.height) / 100);
+        const x0 = Math.min(Math.max(px - 2, 0), canvas.width - 5);
+        const y0 = Math.min(Math.max(py - 2, 0), canvas.height - 5);
+        const { data } = ctx.getImageData(x0, y0, 5, 5);
+        const sum = [0, 0, 0];
+        for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c];
+        return "#" + sum.map((v) => Math.round(v / (data.length / 4)).toString(16).padStart(2, "0")).join("");
+      }
+
+      // Drag: a new area. A click without dragging: take the color there.
+      $("draw").onpointerdown = (event) => {
+        drag = percent(event);
+        moved = false;
+        $("draw").setPointerCapture(event.pointerId);
+      };
+      $("draw").onpointermove = (event) => {
+        if (!drag) return;
+        const [x, y] = percent(event);
+        if (Math.abs(x - drag[0]) + Math.abs(y - drag[1]) < 1) return;
+        moved = true;
+        area = [Math.min(x, drag[0]), Math.min(y, drag[1]), Math.abs(x - drag[0]), Math.abs(y - drag[1])];
+        drawArea();
+      };
+      $("draw").onpointerup = () => {
+        if (drag && !moved) showColor(colorAt(drag));
+        drag = null;
+      };
+      $("color").oninput = () => {
+        colorKnown = true;
+        $("hex").textContent = $("color").value;
+      };
+
+      async function load() {
+        try {
+          const params = await getParams();
+          if ((params.FrameSize && params.FrameSize !== frameSize) || (params.Camera && params.Camera !== camera)) {
+            frameSize = params.FrameSize || frameSize;
+            camera = params.Camera || camera;
+            newPicture();
+          }
+          area = params.Area.split(",").map(Number);
+          $("tolerance").value = params.Tolerance;
+          if (params.Color) showColor(params.Color);
+          else waitForColor();
+          drawArea();
+        } catch (error) {
+          $("error").textContent = "Could not read the settings: " + error.message;
+        }
+      }
+
+      // Color is empty until the app takes the area's color, within a second
+      // or two of starting. Ask only for Color, so nothing you're editing is
+      // replaced.
+      let colorKnown = false;
+      async function waitForColor() {
+        const params = await getParams().catch(() => ({}));
+        if (params.Color) {
+          if (!colorKnown) showColor(params.Color);
+        } else {
+          setTimeout(waitForColor, 2000);
+        }
+      }
+
+      async function save(values) {
+        try {
+          await setParams(values);
+          $("error").textContent = "";
+        } catch (error) {
+          $("error").textContent = "Could not save: " + error.message;
+        }
+      }
+
+      $("save").onclick = () => {
+        if (area[2] < 1 || area[3] < 1) {
+          $("error").textContent = "Drag a bigger box first.";
+          return;
+        }
+        const values = { Area: area.map((v) => v.toFixed(1)).join(","), Tolerance: $("tolerance").value };
+        // Save a color only once there is one, or the picker's black would be saved.
+        if (colorKnown) values.Color = $("color").value;
+        save(values);
+      };
+      $("refresh").onclick = newPicture;
+      $("picture").onload = drawArea;
+      window.onresize = drawArea;
+
+      async function showLog() {
+        try {
+          const text = await (await fetch(`/axis-cgi/admin/systemlog.cgi?appname=${APP}`)).text();
+          const lines = text.trim().split("\n").filter((line) => line.includes(`${APP}[`) && !line.includes("Last message"));
+          $("log").textContent = lines.slice(-6).map((line) => line.replace(/^.*?\]: /, "")).join("\n") || "(nothing yet)";
+        } catch (error) {
+          $("log").textContent = "Could not read the log: " + error.message;
+        }
+      }
+
+      newPicture();
+      load();
+      showLog();
+      setInterval(showLog, 2000);
+    </script>
+  </body>
+</html>

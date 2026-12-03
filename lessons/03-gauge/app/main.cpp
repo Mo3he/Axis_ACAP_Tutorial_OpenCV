@@ -1,0 +1,357 @@
+// OpenCV 3: read a dial gauge, such as a pressure or temperature gauge.
+//
+// On the settings page you click three points on the gauge: its center, the
+// lowest mark and the highest mark. Once a second the app finds the needle
+// and turns its angle into a value on the gauge's scale, such as 4.7 bar.
+// When the value goes above AlarmAbove, it sends a stateful event, "Gauge
+// above limit", which any camera rule can use.
+//
+// Settings (on the settings page, or with cam.sh set):
+//   Center, Min, Max      x,y of the three points, in percent of the picture
+//   Clockwise             yes if the needle goes clockwise from Min to Max
+//   MinValue, MaxValue    the values at the Min and Max marks
+//   AlarmAbove            the event is on while the value is above this
+//   Camera                which view to look at: 1, or a view area such as 2
+
+#include <axsdk/axevent.h>
+#include <axsdk/axparameter.h>
+#include <cmath>
+#include <glib.h>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <syslog.h>
+#include <vdo-buffer.h>
+#include <vdo-error.h>
+#include <vdo-map.h>
+#include <vdo-stream.h>
+#include <vdo-types.h>
+
+#define APP_NAME "ocv_gauge"
+#define APP_LABEL "OpenCV 3 Gauge"
+#define WIDTH 640
+#define HEIGHT 360
+#define FPS 5
+#define STEADY_SECONDS 2
+// The needle is looked for between these parts of the radius: outside the
+// hub in the middle, and inside the numbers and marks at the edge.
+#define RAY_FROM 0.25
+#define RAY_TO 0.65
+#define RAY_POINTS 30
+// At least this part of the ray must be dark to count as the needle.
+#define MIN_DARK 0.7
+
+static volatile sig_atomic_t running = 1;
+
+static void on_signal(int) {
+    running = 0;
+}
+
+// Camera: which view the app looks at. 1 is the camera's first view; with
+// view areas set up, the next numbers are the view areas.
+static unsigned read_camera(AXParameter* params) {
+    gchar* value    = NULL;
+    unsigned camera = 1;
+    if (ax_parameter_get(params, "Camera", &value, NULL)) {
+        camera = CLAMP(atoi(value), 1, 8);
+    }
+    g_free(value);
+    return camera;
+}
+
+struct Settings {
+    cv::Point2d center, min, max;  // in pixels
+    bool clockwise;
+    double min_value, max_value, alarm_above;
+};
+
+// "50,50" (percent) to a point in pixels.
+static cv::Point2d parse_point(const char* text, int width, int height) {
+    double x = 50, y = 50;
+    if (sscanf(text, "%lf,%lf", &x, &y) != 2) {
+        syslog(LOG_WARNING, "'%s' is not x,y; using 50,50", text);
+    }
+    return cv::Point2d(x * width / 100, y * height / 100);
+}
+
+static gchar* get(AXParameter* params, const char* name, const char* fallback) {
+    gchar* value = NULL;
+    if (!ax_parameter_get(params, name, &value, NULL)) {
+        value = g_strdup(fallback);
+    }
+    return value;
+}
+
+static void read_settings(AXParameter* params, int width, int height, Settings* s) {
+    g_autofree gchar* center    = get(params, "Center", "50,50");
+    g_autofree gchar* min       = get(params, "Min", "35,70");
+    g_autofree gchar* max       = get(params, "Max", "65,70");
+    g_autofree gchar* clockwise = get(params, "Clockwise", "yes");
+    g_autofree gchar* min_value = get(params, "MinValue", "0");
+    g_autofree gchar* max_value = get(params, "MaxValue", "100");
+    g_autofree gchar* alarm     = get(params, "AlarmAbove", "80");
+    s->center                   = parse_point(center, width, height);
+    s->min                      = parse_point(min, width, height);
+    s->max                      = parse_point(max, width, height);
+    s->clockwise                = g_strcmp0(clockwise, "yes") == 0;
+    s->min_value                = g_ascii_strtod(min_value, NULL);
+    s->max_value                = g_ascii_strtod(max_value, NULL);
+    s->alarm_above              = g_ascii_strtod(alarm, NULL);
+}
+
+// The direction from `from` to `to`, in degrees: 0 is right, 90 is down
+// (the picture's y grows downwards), so the angle grows clockwise.
+static double angle_of(cv::Point2d from, cv::Point2d to) {
+    return std::atan2(to.y - from.y, to.x - from.x) * 180 / CV_PI;
+}
+
+// Find the needle. Returns how far along the scale it points, from 0 (the
+// Min mark) to 1 (the Max mark), or -1 if no needle was found. `dark_part`
+// tells how much of the best ray was dark.
+static double read_gauge(const cv::Mat& gray, const Settings& s, double* dark_part) {
+    double radius = (cv::norm(s.min - s.center) + cv::norm(s.max - s.center)) / 2;
+    *dark_part    = 0;
+    if (radius < 10) {
+        return -1;
+    }
+
+    // 1. Cut out the gauge, and smooth it a little against noise.
+    cv::Rect box(s.center.x - radius, s.center.y - radius, 2 * radius + 1, 2 * radius + 1);
+    box &= cv::Rect(0, 0, gray.cols, gray.rows);
+    if (box.width < 3 || box.height < 3) {
+        return -1;  // the gauge is outside the picture
+    }
+    cv::Mat gauge;
+    cv::GaussianBlur(gray(box), gauge, cv::Size(5, 5), 0);
+
+    // 2. Mark the dark parts: a pixel becomes white (255) when it is darker
+    //    than the pixels around it. Comparing with the surroundings, instead
+    //    of with one fixed level, keeps working when the light changes.
+    int block = MAX(11, (int)(radius / 2) | 1);  // an odd size, bigger than the needle is wide
+    cv::Mat dark;
+    cv::adaptiveThreshold(gauge, dark, 255, cv::ADAPTIVE_THRESH_MEAN_C, cv::THRESH_BINARY_INV, block,
+                          10);
+
+    // 3. Walk from the Min mark to the Max mark, half a degree at a time, and
+    //    count the dark points on a ray from the center. The needle is the
+    //    ray that is dark nearly all the way.
+    cv::Point2d center = s.center - cv::Point2d(box.x, box.y);
+    double start       = angle_of(s.center, s.min);
+    double direction   = s.clockwise ? 1 : -1;
+    double sweep       = std::fmod(direction * (angle_of(s.center, s.max) - start) + 720, 360);
+    if (sweep < 1) {
+        sweep = 360;
+    }
+    int best = 0;
+    double first_best = 0, last_best = 0;
+    bool in_best_run  = false;
+    // Look 10 degrees past both ends too, for a needle resting below Min.
+    for (double t = -10; t <= sweep + 10; t += 0.5) {
+        double a = (start + direction * t) * CV_PI / 180;
+        int count = 0;
+        for (int i = 0; i < RAY_POINTS; i++) {
+            double r = radius * (RAY_FROM + (RAY_TO - RAY_FROM) * i / (RAY_POINTS - 1));
+            int x    = cvRound(center.x + r * std::cos(a));
+            int y    = cvRound(center.y + r * std::sin(a));
+            if (x >= 0 && y >= 0 && x < dark.cols && y < dark.rows && dark.at<uchar>(y, x)) {
+                count++;
+            }
+        }
+        // A wide needle gives several best rays side by side: keep the first
+        // and last of them, and use the middle.
+        if (count > best) {
+            best        = count;
+            first_best  = last_best = t;
+            in_best_run = true;
+        } else if (count == best && in_best_run) {
+            last_best = t;
+        } else {
+            in_best_run = false;
+        }
+    }
+
+    *dark_part = (double)best / RAY_POINTS;
+    if (*dark_part < MIN_DARK) {
+        return -1;
+    }
+    return CLAMP((first_best + last_best) / 2 / sweep, 0.0, 1.0);
+}
+
+// Declare the stateful event, as in Foundations lesson 3, with the value.
+static guint declare_event(AXEventHandler* events) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    gboolean off            = FALSE;
+    gdouble zero            = 0;
+    ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "GaugeHigh",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "GaugeHigh",
+                                          "Gauge above limit", NULL);
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
+    ax_event_key_value_set_add_key_value(set, "value", NULL, &zero, AX_VALUE_TYPE_DOUBLE, NULL);
+    ax_event_key_value_set_mark_as_data(set, "value", NULL, NULL);
+
+    guint id      = 0;
+    GError* error = NULL;
+    if (!ax_event_handler_declare(events, set, FALSE, &id, NULL, NULL, &error)) {
+        syslog(LOG_ERR, "Could not declare the event: %s", error->message);
+        exit(EXIT_FAILURE);
+    }
+    ax_event_key_value_set_free(set);
+    return id;
+}
+
+static void send_event(AXEventHandler* events, guint id, gboolean active, gdouble value) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_add_key_value(set, "value", NULL, &value, AX_VALUE_TYPE_DOUBLE, NULL);
+    AXEvent* event = ax_event_new2(set, NULL);
+    GError* error  = NULL;
+    if (!ax_event_handler_send_event(events, id, event, &error)) {
+        syslog(LOG_WARNING, "Could not send the event: %s", error->message);
+        g_error_free(error);
+    }
+    ax_event_free(event);
+    ax_event_key_value_set_free(set);
+}
+
+int main() {
+    openlog(APP_NAME, LOG_PID, LOG_USER);
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+
+    g_autoptr(GError) error = NULL;
+    AXParameter* params     = ax_parameter_new(APP_NAME, &error);
+    if (!params) {
+        syslog(LOG_ERR, "Could not open the settings: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    AXEventHandler* events = ax_event_handler_new();
+    guint event_id         = declare_event(events);
+
+    // Frames, as in lesson 1.
+    g_autoptr(VdoMap) settings = vdo_map_new();
+    VdoPair32u resolution      = {.w = WIDTH, .h = HEIGHT};
+    unsigned camera            = read_camera(params);
+    vdo_map_set_uint32(settings, "channel", camera);
+    vdo_map_set_uint32(settings, "format", VDO_FORMAT_YUV);
+    vdo_map_set_string(settings, "subformat", "NV12");
+    vdo_map_set_pair32u(settings, "resolution", resolution);
+    vdo_map_set_double(settings, "framerate", FPS);
+    g_autoptr(VdoStream) stream = vdo_stream_new(settings, NULL, &error);
+    if (!stream) {
+        syslog(LOG_ERR, "Could not create the VDO stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    g_autoptr(VdoMap) info = vdo_stream_get_info(stream, &error);
+    if (!info) {
+        syslog(LOG_ERR, "Could not read stream info: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    int width  = vdo_map_get_uint32(info, "width", WIDTH);
+    int height = vdo_map_get_uint32(info, "height", HEIGHT);
+    int pitch  = vdo_map_get_uint32(info, "pitch", width);
+    syslog(LOG_INFO, "Camera %u, frames: %dx%d NV12, row pitch %d", camera, width, height, pitch);
+
+    // Tell the settings page the frame size, so it shows the same picture.
+    char frame_size[32];
+    snprintf(frame_size, sizeof(frame_size), "%dx%d", width, height);
+    ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
+    if (!vdo_stream_start(stream, &error)) {
+        syslog(LOG_ERR, "Could not start the stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+
+    Settings config = {};
+    bool high       = false;  // the state the event has
+    bool announced  = false;
+    int steady      = 0;
+    double value    = 0;
+    unsigned frame  = 0;
+
+    while (running) {
+        g_autoptr(VdoBuffer) buffer = vdo_stream_get_buffer(stream, &error);
+        if (!buffer) {
+            if (!running) {
+                break;
+            }
+            if (g_error_matches(error, VDO_ERROR, VDO_ERROR_NO_DATA)) {
+                g_clear_error(&error);
+                continue;
+            }
+            if (vdo_error_is_expected(&error)) {
+                syslog(LOG_INFO, "Video restarted (%s), exiting", error->message);
+                break;
+            }
+            syslog(LOG_ERR, "Could not get a frame: %s", error->message);
+            return EXIT_FAILURE;
+        }
+
+        // Let GLib finish pending axevent work, as in lesson 2.
+        while (g_main_context_iteration(NULL, FALSE)) {
+        }
+
+        if (frame++ % FPS == 0) {
+            // Another camera view: exit, and the camera starts the app again
+            // (runMode respawn), with a stream from the new view.
+            if (read_camera(params) != camera) {
+                syslog(LOG_INFO, "Camera changed, restarting");
+                break;
+            }
+            read_settings(params, width, height, &config);
+
+            // The gauge needs no color: the Y plane is the gray image.
+            cv::Mat gray(height, width, CV_8UC1, vdo_buffer_get_data(buffer), pitch);
+            double dark_part = 0;
+            double fraction  = read_gauge(gray, config, &dark_part);
+            if (fraction < 0) {
+                syslog(LOG_INFO, "No needle found (best ray %.0f%% dark): check the three points",
+                       dark_part * 100);
+            } else {
+                value = config.min_value + fraction * (config.max_value - config.min_value);
+                syslog(LOG_INFO, "Needle at %.1f%% of the scale: value %.2f (alarm above %g)",
+                       fraction * 100, value, config.alarm_above);
+
+                // Follow the answer once it has lasted STEADY_SECONDS.
+                bool above = value > config.alarm_above;
+                steady     = above == high ? 0 : steady + 1;
+                if (steady >= STEADY_SECONDS) {
+                    high      = above;
+                    steady    = 0;
+                    announced = true;
+                    send_event(events, event_id, high, value);
+                    syslog(LOG_INFO, "Event: the value is %s %g", high ? "above" : "back below",
+                           config.alarm_above);
+                }
+            }
+            if (!announced && frame > FPS) {
+                announced = true;
+                send_event(events, event_id, high, value);
+            }
+        }
+
+        if (!vdo_stream_buffer_unref(stream, &buffer, &error)) {
+            if (!vdo_error_is_expected(&error)) {
+                syslog(LOG_ERR, "Could not return the buffer: %s", error->message);
+                return EXIT_FAILURE;
+            }
+            g_clear_error(&error);
+        }
+    }
+
+    if (high) {
+        send_event(events, event_id, FALSE, value);
+    }
+    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_free(events);
+    ax_parameter_free(params);
+    syslog(LOG_INFO, "Stopped");
+    return EXIT_SUCCESS;
+}

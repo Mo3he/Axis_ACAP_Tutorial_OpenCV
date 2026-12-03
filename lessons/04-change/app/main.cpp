@@ -1,0 +1,321 @@
+// OpenCV 4: notice when an area looks different from normal.
+//
+// You pick an area on the settings page, and press "This is normal" while it
+// looks as it should: an empty parking space, a closed door, a full shelf.
+// The app saves that view as its reference. Once a second it compares the
+// area with the reference, and counts how much of it is different. When
+// that is at least MinChange percent, it sends a stateful event, "Area
+// changed", which any camera rule can use.
+//
+// Settings (on the settings page, or with cam.sh set):
+//   Area          left,top,width,height of the area, in percent of the picture
+//   MinChange     how much of the area must differ, in percent, for the event
+//   NewReference  yes: save the current view as the reference (the app sets
+//                 it back to no)
+//   Camera        which view to look at: 1, or a view area such as 2
+
+#include <axsdk/axevent.h>
+#include <axsdk/axparameter.h>
+#include <glib.h>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <syslog.h>
+#include <vdo-buffer.h>
+#include <vdo-error.h>
+#include <vdo-map.h>
+#include <vdo-stream.h>
+#include <vdo-types.h>
+
+#define APP_NAME "ocv_change"
+#define APP_LABEL "OpenCV 4 Change"
+#define WIDTH 640
+#define HEIGHT 360
+#define FPS 5
+#define STEADY_SECONDS 2
+// A pixel counts as different when its brightness differs this much.
+#define PIXEL_DIFFERENCE 30
+// The app's own folder for files it keeps. The camera keeps it when the app
+// is upgraded, and removes it when the app is removed.
+#define LOCALDATA "localdata"
+
+static volatile sig_atomic_t running = 1;
+
+static void on_signal(int) {
+    running = 0;
+}
+
+// Camera: which view the app looks at. 1 is the camera's first view; with
+// view areas set up, the next numbers are the view areas.
+static unsigned read_camera(AXParameter* params) {
+    gchar* value    = NULL;
+    unsigned camera = 1;
+    if (ax_parameter_get(params, "Camera", &value, NULL)) {
+        camera = CLAMP(atoi(value), 1, 8);
+    }
+    g_free(value);
+    return camera;
+}
+
+struct Settings {
+    cv::Rect area;  // in pixels
+    int min_change;
+    bool new_reference;
+};
+
+// "30,30,40,40" (percent) to a rectangle in pixels, as in lesson 2.
+static cv::Rect parse_area(const char* text, int width, int height) {
+    double x = 30, y = 30, w = 40, h = 40;
+    if (sscanf(text, "%lf,%lf,%lf,%lf", &x, &y, &w, &h) != 4) {
+        syslog(LOG_WARNING, "Area '%s' is not left,top,width,height; using 30,30,40,40", text);
+        x = y = 30;
+        w = h = 40;
+    }
+    cv::Rect area(x * width / 100, y * height / 100, w * width / 100, h * height / 100);
+    area &= cv::Rect(0, 0, width, height);
+    if (area.width < 2 || area.height < 2) {
+        area = cv::Rect(width / 2 - 10, height / 2 - 10, 20, 20);
+    }
+    return area;
+}
+
+static void read_settings(AXParameter* params, int width, int height, Settings* s) {
+    gchar* value = NULL;
+    if (ax_parameter_get(params, "Area", &value, NULL)) {
+        s->area = parse_area(value, width, height);
+    }
+    g_free(value);
+    value         = NULL;
+    s->min_change = 20;
+    if (ax_parameter_get(params, "MinChange", &value, NULL)) {
+        s->min_change = CLAMP(atoi(value), 1, 100);
+    }
+    g_free(value);
+    value            = NULL;
+    s->new_reference = ax_parameter_get(params, "NewReference", &value, NULL) &&
+                       g_strcmp0(value, "yes") == 0;
+    g_free(value);
+}
+
+// The reference is the whole gray picture, so you can move the area later
+// without taking a new one. It's saved as raw bytes, width x height pixels,
+// in a file named after the camera view and the size, such as
+// localdata/reference-1-640x360.gray: another view needs its own reference.
+static bool load_reference(const char* path, cv::Mat& reference) {
+    gchar* contents = NULL;
+    gsize size      = 0;
+    if (!g_file_get_contents(path, &contents, &size, NULL)) {
+        return false;
+    }
+    bool ok = size == reference.total();
+    if (ok) {
+        memcpy(reference.data, contents, size);
+    }
+    g_free(contents);
+    return ok;
+}
+
+static void save_reference(const char* path, const cv::Mat& reference) {
+    GError* error = NULL;
+    if (!g_file_set_contents(path, (const gchar*)reference.data, reference.total(), &error)) {
+        syslog(LOG_WARNING, "Could not save %s: %s", path, error->message);
+        g_error_free(error);
+    }
+}
+
+static guint declare_event(AXEventHandler* events) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    gboolean off            = FALSE;
+    gint zero               = 0;
+    ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "AreaChanged",
+                                         AX_VALUE_TYPE_STRING, NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "AreaChanged", "Area changed",
+                                          NULL);
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
+    ax_event_key_value_set_add_key_value(set, "percent", NULL, &zero, AX_VALUE_TYPE_INT, NULL);
+    ax_event_key_value_set_mark_as_data(set, "percent", NULL, NULL);
+
+    guint id      = 0;
+    GError* error = NULL;
+    if (!ax_event_handler_declare(events, set, FALSE, &id, NULL, NULL, &error)) {
+        syslog(LOG_ERR, "Could not declare the event: %s", error->message);
+        exit(EXIT_FAILURE);
+    }
+    ax_event_key_value_set_free(set);
+    return id;
+}
+
+static void send_event(AXEventHandler* events, guint id, gboolean active, gint percent) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    ax_event_key_value_set_add_key_value(set, "percent", NULL, &percent, AX_VALUE_TYPE_INT, NULL);
+    AXEvent* event = ax_event_new2(set, NULL);
+    GError* error  = NULL;
+    if (!ax_event_handler_send_event(events, id, event, &error)) {
+        syslog(LOG_WARNING, "Could not send the event: %s", error->message);
+        g_error_free(error);
+    }
+    ax_event_free(event);
+    ax_event_key_value_set_free(set);
+}
+
+int main() {
+    openlog(APP_NAME, LOG_PID, LOG_USER);
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+
+    g_autoptr(GError) error = NULL;
+    AXParameter* params     = ax_parameter_new(APP_NAME, &error);
+    if (!params) {
+        syslog(LOG_ERR, "Could not open the settings: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    AXEventHandler* events = ax_event_handler_new();
+    guint event_id         = declare_event(events);
+
+    // Frames, as in lesson 1.
+    g_autoptr(VdoMap) settings = vdo_map_new();
+    VdoPair32u resolution      = {.w = WIDTH, .h = HEIGHT};
+    unsigned camera            = read_camera(params);
+    vdo_map_set_uint32(settings, "channel", camera);
+    vdo_map_set_uint32(settings, "format", VDO_FORMAT_YUV);
+    vdo_map_set_string(settings, "subformat", "NV12");
+    vdo_map_set_pair32u(settings, "resolution", resolution);
+    vdo_map_set_double(settings, "framerate", FPS);
+    g_autoptr(VdoStream) stream = vdo_stream_new(settings, NULL, &error);
+    if (!stream) {
+        syslog(LOG_ERR, "Could not create the VDO stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    g_autoptr(VdoMap) info = vdo_stream_get_info(stream, &error);
+    if (!info) {
+        syslog(LOG_ERR, "Could not read stream info: %s", error->message);
+        return EXIT_FAILURE;
+    }
+    int width  = vdo_map_get_uint32(info, "width", WIDTH);
+    int height = vdo_map_get_uint32(info, "height", HEIGHT);
+    int pitch  = vdo_map_get_uint32(info, "pitch", width);
+    syslog(LOG_INFO, "Camera %u, frames: %dx%d NV12, row pitch %d", camera, width, height, pitch);
+
+    // Tell the settings page the frame size, so it shows the same picture.
+    char frame_size[32];
+    snprintf(frame_size, sizeof(frame_size), "%dx%d", width, height);
+    ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
+    if (!vdo_stream_start(stream, &error)) {
+        syslog(LOG_ERR, "Could not start the stream: %s", error->message);
+        return EXIT_FAILURE;
+    }
+
+    // 1. Load the saved reference. Without one, the first frame becomes it.
+    g_autofree gchar* reference_file =
+        g_strdup_printf(LOCALDATA "/reference-%u-%dx%d.gray", camera, width, height);
+    cv::Mat reference(height, width, CV_8UC1);
+    bool have_reference = load_reference(reference_file, reference);
+    syslog(LOG_INFO, have_reference ? "Loaded the reference" : "No reference yet");
+
+    Settings config = {cv::Rect(), 20, false};
+    bool changed    = false;  // the state the event has
+    bool announced  = false;
+    int steady      = 0;
+    int percent     = 0;
+    unsigned frame  = 0;
+
+    while (running) {
+        g_autoptr(VdoBuffer) buffer = vdo_stream_get_buffer(stream, &error);
+        if (!buffer) {
+            if (!running) {
+                break;
+            }
+            if (g_error_matches(error, VDO_ERROR, VDO_ERROR_NO_DATA)) {
+                g_clear_error(&error);
+                continue;
+            }
+            if (vdo_error_is_expected(&error)) {
+                syslog(LOG_INFO, "Video restarted (%s), exiting", error->message);
+                break;
+            }
+            syslog(LOG_ERR, "Could not get a frame: %s", error->message);
+            return EXIT_FAILURE;
+        }
+
+        // Let GLib finish pending axevent work, as in lesson 2.
+        while (g_main_context_iteration(NULL, FALSE)) {
+        }
+
+        if (frame++ % FPS == 0) {
+            // Another camera view: exit, and the camera starts the app again
+            // (runMode respawn), with a stream from the new view.
+            if (read_camera(params) != camera) {
+                syslog(LOG_INFO, "Camera changed, restarting");
+                break;
+            }
+            read_settings(params, width, height, &config);
+
+            // 2. Smooth the gray picture, so camera noise doesn't count as a
+            //    change.
+            cv::Mat gray(height, width, CV_8UC1, vdo_buffer_get_data(buffer), pitch);
+            cv::Mat now;
+            cv::GaussianBlur(gray, now, cv::Size(5, 5), 0);
+
+            // 3. Take a new reference when asked, or when there is none.
+            if (config.new_reference || !have_reference) {
+                now.copyTo(reference);
+                save_reference(reference_file, reference);
+                have_reference = true;
+                if (config.new_reference) {
+                    ax_parameter_set(params, "NewReference", "no", TRUE, NULL);
+                }
+                syslog(LOG_INFO, "Saved this view as the reference");
+            }
+
+            // 4. Compare inside the area: the difference of each pixel, then
+            //    white (255) where it's more than PIXEL_DIFFERENCE, and count.
+            cv::Mat difference, different;
+            cv::absdiff(now(config.area), reference(config.area), difference);
+            cv::threshold(difference, different, PIXEL_DIFFERENCE, 255, cv::THRESH_BINARY);
+            percent = 100 * cv::countNonZero(different) / (int)config.area.area();
+            bool is_changed = percent >= config.min_change;
+            syslog(LOG_INFO, "%d%% of the area differs from the reference (event at %d%%)",
+                   percent, config.min_change);
+
+            // 5. Follow the answer once it has lasted STEADY_SECONDS.
+            steady = is_changed == changed ? 0 : steady + 1;
+            if (steady >= STEADY_SECONDS) {
+                changed   = is_changed;
+                steady    = 0;
+                announced = true;
+                send_event(events, event_id, changed, percent);
+                syslog(LOG_INFO, "Event: the area %s", changed ? "changed" : "is back to normal");
+            } else if (!announced && frame > FPS) {
+                announced = true;
+                send_event(events, event_id, changed, percent);
+            }
+        }
+
+        if (!vdo_stream_buffer_unref(stream, &buffer, &error)) {
+            if (!vdo_error_is_expected(&error)) {
+                syslog(LOG_ERR, "Could not return the buffer: %s", error->message);
+                return EXIT_FAILURE;
+            }
+            g_clear_error(&error);
+        }
+    }
+
+    if (changed) {
+        send_event(events, event_id, FALSE, percent);
+    }
+    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_free(events);
+    ax_parameter_free(params);
+    syslog(LOG_INFO, "Stopped");
+    return EXIT_SUCCESS;
+}

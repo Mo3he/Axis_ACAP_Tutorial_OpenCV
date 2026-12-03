@@ -1,0 +1,16 @@
+PROG = ocv_hello
+SRCS = main.cpp
+PKGS = vdostream glib-2.0
+
+# OpenCV is C++, so the app is built with the C++ compiler ($CXX).
+# --static asks pkg-config for everything a static OpenCV needs.
+CXXFLAGS += -Wall -Wextra -Werror $(shell pkg-config --cflags opencv4 $(PKGS))
+LDLIBS += $(shell pkg-config --static --libs opencv4) $(shell pkg-config --libs $(PKGS))
+
+all: $(PROG)
+
+$(PROG): $(SRCS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+clean:
+	rm -f $(PROG) *.eap *LICENSE.txt
