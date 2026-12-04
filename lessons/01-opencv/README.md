@@ -151,6 +151,7 @@ Open [`app/main.cpp`](app/main.cpp). Getting frames from VDO is the same as in C
 - OpenCV's names start with `cv::`, such as `cv::Mat` and `cv::mean`.
 - **Images free themselves.** A `cv::Mat` releases its memory when it goes out of scope, at the closing `}` of its block. There's no `free()` to forget.
 - `cv::Scalar` holds up to four numbers, such as the blue, green and red of a color.
+- C++ has its own `bool`, with `true` and `false`. The lessons use it, and `int` and `double`, like OpenCV does. They use GLib's types, such as `gchar` and `gboolean`, only where a GLib or ACAP function asks for them. The two booleans aren't the same: `gboolean` is a whole `int`, and C++'s `bool` a single byte. So where axevent wants a pointer to a `gboolean`, in lesson 2, the app gives it one.
 
 ### 1. A frame as an OpenCV image
 
@@ -247,6 +248,12 @@ The download may have failed, or the checksum didn't match: check your internet 
 Check that the manifest asks for the `video` group: without it, the app isn't allowed to read video.
 
 </details>
+
+## Axis's examples
+
+Axis's own example code for the same thing, to compare with:
+
+- [`using-opencv`](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv): building OpenCV and filtering frames with it.
 
 ## Next
 

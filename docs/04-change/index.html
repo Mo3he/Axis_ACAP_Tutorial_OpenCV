@@ -37,7 +37,7 @@
   <main class="wrap lesson">
     <aside class="lesson-nav" aria-label="Lessons">
       <a class="track-home" href=".././">OpenCV</a>
-      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li class="current"><a href="../04-change/" aria-current="page"><span class="num">4</span>Notice a change</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#next">Next</a></li></ol></li></ol>
+      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li class="current"><a href="../04-change/" aria-current="page"><span class="num">4</span>Notice a change</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li></ol>
     </aside>
     <article class="prose">
 <h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
@@ -171,7 +171,12 @@ g_file_set_contents(path, (const gchar*)reference.data, reference.total(), &amp;
 <summary><code>Could not save localdata/reference-1-640x360.gray</code></summary><p>The app couldn&#39;t write its file. Reinstall the app: the camera makes its <code>localdata</code> folder when the app is installed.</p>
 </details><details>
 <summary>Always 100% after the camera restarted</summary><p>The camera&#39;s view moved, or it switched between day and night mode. Press <strong>This is normal</strong> again.</p>
-</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<p>Axis&#39;s own example code for the same thing, to compare with:</p>
+<ul>
+<li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv" target="_blank" rel="noopener"><code>using-opencv</code></a>: building OpenCV and filtering frames with it.</li>
+</ul>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>That&#39;s the track. You&#39;ve built OpenCV for a camera, and made three real tools with it. Combine them with what you know: show a gauge&#39;s value on the video with the <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_Overlays/">overlays track</a>, send changes to Home Assistant with the <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/">IoT track</a>, or use an AI model where rules aren&#39;t enough, with the <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_CV/">computer vision track</a>.</p>
 
       <nav class="pager" aria-label="Lesson navigation">

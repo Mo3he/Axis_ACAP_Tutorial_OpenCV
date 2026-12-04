@@ -192,6 +192,13 @@ Check `Clockwise`, and that `Min` and `Max` are on the lowest and highest marks.
 
 </details>
 
+## Axis's examples
+
+Axis's own example code for the same thing, to compare with:
+
+- [`using-opencv`](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv): building OpenCV and filtering frames with it.
+- [`opc-ua-gaugereader-acap`](https://github.com/AxisCommunications/opc-ua-gaugereader-acap): a gauge reader that finds the needle with contours instead of rays, and shares the value over OPC UA.
+
 ## Next
 
 In [lesson 4](../04-change/README.md) the app watches an area and notices when it looks different from normal: a parked car, an open door, an empty shelf.

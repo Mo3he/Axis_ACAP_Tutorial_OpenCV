@@ -37,7 +37,7 @@
   <main class="wrap lesson">
     <aside class="lesson-nav" aria-label="Lessons">
       <a class="track-home" href=".././">OpenCV</a>
-      <ol><li class="current"><a href="../01-opencv/" aria-current="page"><span class="num">1</span>Add OpenCV</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-build-works-adding-opencv">How the build works: adding OpenCV</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
+      <ol><li class="current"><a href="../01-opencv/" aria-current="page"><span class="num">1</span>Add OpenCV</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-build-works-adding-opencv">How the build works: adding OpenCV</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
     </aside>
     <article class="prose">
 <h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
@@ -146,6 +146,7 @@ LDLIBS += $(shell pkg-config --static --libs opencv4) $(shell pkg-config --libs 
 <li>OpenCV&#39;s names start with <code>cv::</code>, such as <code>cv::Mat</code> and <code>cv::mean</code>.</li>
 <li><strong>Images free themselves.</strong> A <code>cv::Mat</code> releases its memory when it goes out of scope, at the closing <code>}</code> of its block. There&#39;s no <code>free()</code> to forget.</li>
 <li><code>cv::Scalar</code> holds up to four numbers, such as the blue, green and red of a color.</li>
+<li>C++ has its own <code>bool</code>, with <code>true</code> and <code>false</code>. The lessons use it, and <code>int</code> and <code>double</code>, like OpenCV does. They use GLib&#39;s types, such as <code>gchar</code> and <code>gboolean</code>, only where a GLib or ACAP function asks for them. The two booleans aren&#39;t the same: <code>gboolean</code> is a whole <code>int</code>, and C++&#39;s <code>bool</code> a single byte. So where axevent wants a pointer to a <code>gboolean</code>, in lesson 2, the app gives it one.</li>
 </ul>
 <h3 id="1-a-frame-as-an-opencv-image"><a class="anchor" href="#1-a-frame-as-an-opencv-image" aria-hidden="true">#</a>1. A frame as an OpenCV image</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cv::Mat gray(height, width, CV_8UC1, data, pitch);
@@ -214,7 +215,12 @@ double edge_percent = 100.0 * cv::countNonZero(edges) / (width * height);</code>
 <summary>The build fails while compiling OpenCV</summary><p>The download may have failed, or the checksum didn&#39;t match: check your internet connection and try again. If you changed <code>OPENCV_VERSION</code>, change <code>OPENCV_SHA256</code> to that version&#39;s checksum too.</p>
 </details><details>
 <summary><code>Could not create the VDO stream</code></summary><p>Check that the manifest asks for the <code>video</code> group: without it, the app isn&#39;t allowed to read video.</p>
-</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<p>Axis&#39;s own example code for the same thing, to compare with:</p>
+<ul>
+<li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv" target="_blank" rel="noopener"><code>using-opencv</code></a>: building OpenCV and filtering frames with it.</li>
+</ul>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>The app sees colors. In <a href="../02-color/">lesson 2</a> it checks the color of an area you pick on its own settings page, and sends an event when it changes.</p>
 
       <nav class="pager" aria-label="Lesson navigation">

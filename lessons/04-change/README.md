@@ -204,6 +204,12 @@ The camera's view moved, or it switched between day and night mode. Press **This
 
 </details>
 
+## Axis's examples
+
+Axis's own example code for the same thing, to compare with:
+
+- [`using-opencv`](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv): building OpenCV and filtering frames with it.
+
 ## Next
 
 That's the track. You've built OpenCV for a camera, and made three real tools with it. Combine them with what you know: show a gauge's value on the video with the [overlays track](https://axis.mohome.net/Axis_ACAP_Tutorial_Overlays/), send changes to Home Assistant with the [IoT track](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/), or use an AI model where rules aren't enough, with the [computer vision track](https://axis.mohome.net/Axis_ACAP_Tutorial_CV/).

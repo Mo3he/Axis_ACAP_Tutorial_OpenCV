@@ -37,7 +37,7 @@
   <main class="wrap lesson">
     <aside class="lesson-nav" aria-label="Lessons">
       <a class="track-home" href=".././">OpenCV</a>
-      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li class="current"><a href="../02-color/" aria-current="page"><span class="num">2</span>Check a color</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-settings-page-works">How the settings page works</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
+      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li class="current"><a href="../02-color/" aria-current="page"><span class="num">2</span>Check a color</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-settings-page-works">How the settings page works</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
     </aside>
     <article class="prose">
 <h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
@@ -199,7 +199,13 @@ if (steady &gt;= STEADY_SECONDS) {
 <summary>It never matches, or always matches</summary><p>Look at the log: the difference tells you how far off the color is. Raise <code>Tolerance</code> if the light changes a lot, lower it if two colors are close. Take the color again when the area looks right.</p>
 </details><details>
 <summary>The page says <em>Could not save</em></summary><p>Only administrators may change settings. Log in to the camera as an administrator.</p>
-</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<p>Axis&#39;s own example code for the same thing, to compare with:</p>
+<ul>
+<li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv" target="_blank" rel="noopener"><code>using-opencv</code></a>: building OpenCV and filtering frames with it.</li>
+<li><a href="https://github.com/AxisCommunications/opc-ua-colorchecker-acap" target="_blank" rel="noopener"><code>opc-ua-colorchecker-acap</code></a>: a color checker that also shares its result over OPC UA.</li>
+</ul>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>A color is one number. In <a href="../03-gauge/">lesson 3</a> the app reads a whole dial gauge: it finds the needle, and turns its angle into a value.</p>
 
       <nav class="pager" aria-label="Lesson navigation">

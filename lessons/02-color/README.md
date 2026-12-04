@@ -239,6 +239,13 @@ Only administrators may change settings. Log in to the camera as an administrato
 
 </details>
 
+## Axis's examples
+
+Axis's own example code for the same thing, to compare with:
+
+- [`using-opencv`](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv): building OpenCV and filtering frames with it.
+- [`opc-ua-colorchecker-acap`](https://github.com/AxisCommunications/opc-ua-colorchecker-acap): a color checker that also shares its result over OPC UA.
+
 ## Next
 
 A color is one number. In [lesson 3](../03-gauge/README.md) the app reads a whole dial gauge: it finds the needle, and turns its angle into a value.

@@ -17,7 +17,7 @@ lessons/05-example/
 
 Every lesson must build from its own folder, so it can be copied out as a starting point. `build-all.sh` fails if a lesson's `build.sh` differs from the others.
 
-Each README follows the same sections, in this order: *What you'll learn*, *The idea*, *Build, install and run*, *What you should see*, *How the code works*, *Try it yourself*, *Build it with AI*, *If something goes wrong*, *Next*. Show real log output from a camera, not invented output.
+Each README follows the same sections, in this order: *What you'll learn*, *The idea*, *Build, install and run*, *What you should see*, *How the code works*, *Try it yourself*, *Build it with AI*, *If something goes wrong*, *Axis's examples* (links to Axis's own example code for the same API, where there is one), *Next*. Show real log output from a camera, not invented output.
 
 *Build it with AI* has three prompts for an AI assistant (understand, change, and when it goes wrong) and what to check in the result. Test the *change* prompt for real: run it with GitHub Copilot in agent mode in a fresh copy of the repository, build the result, run it on a camera, and write down what you saw, including the assistant's mistakes. The *change* prompt names the lesson folder and ends with "Then build the lesson with ./build.sh and fix any errors."
 
@@ -43,6 +43,7 @@ Each README follows the same sections, in this order: *What you'll learn*, *The 
 - Apps never listen on a network interface. Settings pages use the camera's own APIs (`image.cgi`, `param.cgi`, `systemlog.cgi`), not a server in the app.
 - Compile with `-Wall -Wextra -Werror`, and log every failure with the reason.
 - The apps are C-like C++: GLib and the ACAP APIs as in C, OpenCV's `cv::` types, no classes of their own and no exceptions.
+- Use GLib types (`gchar`, `gboolean`, `guint`) only where a GLib or ACAP function asks for them, and standard types (`int`, `double`, `bool`) elsewhere, as OpenCV does. Never pass a pointer to a C++ `bool` where an API wants a `gboolean`: `gboolean` is an `int`.
 - Every lesson's `Dockerfile` builds OpenCV with the same lines, so the step is built once and reused; change them in every lesson together. Add OpenCV modules to `BUILD_LIST` only when a lesson needs them.
 - Positions in settings are in percent of the picture, so they work at any frame size and with the page's picture.
 - Third-party libraries are built in the Dockerfile at a pinned version and checksum, linked statically where possible, and their source, notice and license are added to the package's `LICENSE` at build time, after the app's own: the camera shows only that file.
