@@ -73,7 +73,7 @@
 <h2 id="build-install-and-run"><a class="anchor" href="#build-install-and-run" aria-hidden="true">#</a>Build, install and run</h2>
 <p>This track builds on the <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/">ACAP Foundations</a>: do lessons 0 to 3 there first. They set up Docker or Podman, <code>camera.env</code> and <code>cam.sh</code>, and teach settings and events. The frames come from VDO, the camera&#39;s video API; <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_CV/01-frames/">computer vision lesson 1</a> explains VDO in detail, but you don&#39;t need it for this track.</p>
 <p>Open a terminal and load your camera settings, so <code>cam.sh</code> works:</p>
-<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>source ~/acap/Axis_ACAP_Tutorials/camera.env</code></pre></div>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>. ~/acap/Axis_ACAP_Tutorials/camera.env</code></pre></div>
 <p>Then get this track&#39;s code next to the Foundations, in <code>~/acap</code>, and build the lesson:</p>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git

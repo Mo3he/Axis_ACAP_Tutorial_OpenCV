@@ -34,7 +34,7 @@ This track builds on the [ACAP Foundations](https://axis.mohome.net/Axis_ACAP_Tu
 Open a terminal and load your camera settings, so `cam.sh` works:
 
 ```sh
-source ~/acap/Axis_ACAP_Tutorials/camera.env
+. ~/acap/Axis_ACAP_Tutorials/camera.env
 ```
 
 Then get this track's code next to the Foundations, in `~/acap`, and build the lesson:
