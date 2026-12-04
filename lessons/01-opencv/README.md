@@ -47,7 +47,7 @@ cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-cam.sh install build/OpenCV_1_Hello_1_0_0_aarch64.eap
+cam.sh install build/OpenCV_1_Hello_1_0_1_aarch64.eap
 cam.sh start ocv_hello
 cam.sh follow ocv_hello
 ```
@@ -59,7 +59,7 @@ cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_1_Hello_1_0_0_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_1_Hello_1_0_1_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_hello"
@@ -130,11 +130,19 @@ OpenCV is a C++ library, so the app is C++ (`main.cpp`), built with the C++ comp
 ### 4. Ship its license
 
 ```dockerfile
-RUN cp "/opt/build/opencv-${OPENCV_VERSION}/LICENSE" LICENSE-opencv.txt
-RUN . /opt/axis/acapsdk/environment-setup* && acap-build . -a LICENSE-opencv.txt
+RUN src="/opt/build/opencv-${OPENCV_VERSION}" && \
+    { cat LICENSE; \
+      printf '\n\n==== Third-party software in this package ====\n\n'; \
+      ...
+      cat "$src/COPYRIGHT"; echo; cat "$src/LICENSE"; \
+      ...
+      cat "$src/3rdparty/zlib/LICENSE"; } > LICENSE.full && \
+    mv LICENSE.full LICENSE
 ```
 
-OpenCV is free to use under the Apache 2.0 license, which must go along with it.
+OpenCV is free to use under the Apache 2.0 license, which must go along with it, with OpenCV's copyright lines. OpenCV also built a small compression library, zlib, into the app, which has its own license.
+
+The camera shows one license per app: the package's `LICENSE` file, under **Apps** -> the app -> **About**. So the build adds a "third-party software" part to it, after your own license: what's included, where its source is, and the full license texts, read from the source that was built. Your `app/LICENSE` stays as it is. Do the same for every library or model you put in a package.
 
 ## How the code works
 

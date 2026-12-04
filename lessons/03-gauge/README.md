@@ -41,7 +41,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 2's app,
 cam.sh stop ocv_color
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-cam.sh install build/OpenCV_3_Gauge_1_0_0_aarch64.eap
+cam.sh install build/OpenCV_3_Gauge_1_0_1_aarch64.eap
 cam.sh start ocv_gauge
 ```
 
@@ -52,7 +52,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_color"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_0_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_1_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_gauge"

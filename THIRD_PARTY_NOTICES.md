@@ -4,7 +4,7 @@ The lesson packages (`.eap`) contain code from this repository and the OpenCV li
 
 ## Linked into every package
 
-Downloaded by each lesson's `Dockerfile` at a pinned version, checked against its SHA-256, built from source and linked statically. Its license is included in the package as `LICENSE-opencv.txt`.
+Downloaded by each lesson's `Dockerfile` at a pinned version, checked against its SHA-256, built from source and linked statically. Its copyright, its license and zlib's license are added to the package's `LICENSE`, which the camera shows.
 
 | Component | License |
 | --- | --- |

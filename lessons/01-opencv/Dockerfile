@@ -42,10 +42,21 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
     cmake --build opencv-build -j "$(nproc)" && \
     cmake --install opencv-build
 
-# 2. Build the app, as in every lesson. OpenCV's license goes into the package.
+# 2. Build the app, as in every lesson. The camera shows the package's
+#    LICENSE file, so OpenCV's copyright and license, and those of the zlib
+#    it bundles, are added to it, after the app's own license.
 WORKDIR /opt/app
 COPY app/ ./
-RUN cp "/opt/build/opencv-${OPENCV_VERSION}/LICENSE" LICENSE-opencv.txt
+RUN src="/opt/build/opencv-${OPENCV_VERSION}" && \
+    { cat LICENSE; \
+      printf '\n\n==== Third-party software in this package ====\n\n'; \
+      printf 'OpenCV %s, modules core and imgproc, linked into the app.\n' "$OPENCV_VERSION"; \
+      printf 'Source: https://github.com/opencv/opencv/tree/%s\n' "$OPENCV_VERSION"; \
+      printf 'License: Apache License 2.0, below.\n\n'; \
+      cat "$src/COPYRIGHT"; echo; cat "$src/LICENSE"; \
+      printf '\n\n---- zlib, bundled with OpenCV and linked into the app ----\n\n'; \
+      cat "$src/3rdparty/zlib/LICENSE"; } > LICENSE.full && \
+    mv LICENSE.full LICENSE
 # The manifest has placeholder vendor details. Set your own with
 # VENDOR="Your Company" VENDOR_ID=<your Developer Mode vendorId> ./build.sh
 ARG VENDOR
@@ -56,4 +67,4 @@ RUN if [ -n "$VENDOR" ]; then \
     if [ -n "$VENDOR_ID" ]; then \
         jq --arg id "$VENDOR_ID" '.acapPackageConf.setup.vendorId = $id' manifest.json > m.tmp && mv m.tmp manifest.json; \
     fi
-RUN . /opt/axis/acapsdk/environment-setup* && acap-build . -a LICENSE-opencv.txt
+RUN . /opt/axis/acapsdk/environment-setup* && acap-build .

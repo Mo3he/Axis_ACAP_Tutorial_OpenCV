@@ -79,14 +79,14 @@
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-cam.sh install build/OpenCV_1_Hello_1_0_0_aarch64.eap
+cam.sh install build/OpenCV_1_Hello_1_0_1_aarch64.eap
 cam.sh start ocv_hello
 cam.sh follow ocv_hello</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/OpenCV_1_Hello_1_0_0_aarch64.eap \
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/OpenCV_1_Hello_1_0_1_aarch64.eap \
   &quot;http://$CAM/axis-cgi/applications/upload.cgi&quot;
 curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=ocv_hello&quot;
@@ -130,9 +130,16 @@ RUN curl -fsSL -o opencv.tar.gz &quot;https://github.com/opencv/opencv/archive/$
 LDLIBS += $(shell pkg-config --static --libs opencv4) $(shell pkg-config --libs $(PKGS))</code></pre></div>
 <p>OpenCV is a C++ library, so the app is C++ (<code>main.cpp</code>), built with the C++ compiler, <code>$CXX</code>. <code>pkg-config&nbsp;--static</code> lists everything a static OpenCV needs to link.</p>
 <h3 id="4-ship-its-license"><a class="anchor" href="#4-ship-its-license" aria-hidden="true">#</a>4. Ship its license</h3>
-<div class="code"><span class="lang">dockerfile</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>RUN cp &quot;/opt/build/opencv-${OPENCV_VERSION}/LICENSE&quot; LICENSE-opencv.txt
-RUN . /opt/axis/acapsdk/environment-setup* &amp;&amp; acap-build . -a LICENSE-opencv.txt</code></pre></div>
-<p>OpenCV is free to use under the Apache 2.0 license, which must go along with it.</p>
+<div class="code"><span class="lang">dockerfile</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>RUN src=&quot;/opt/build/opencv-${OPENCV_VERSION}&quot; &amp;&amp; \
+    { cat LICENSE; \
+      printf &#39;\n\n==== Third-party software in this package ====\n\n&#39;; \
+      ...
+      cat &quot;$src/COPYRIGHT&quot;; echo; cat &quot;$src/LICENSE&quot;; \
+      ...
+      cat &quot;$src/3rdparty/zlib/LICENSE&quot;; } &gt; LICENSE.full &amp;&amp; \
+    mv LICENSE.full LICENSE</code></pre></div>
+<p>OpenCV is free to use under the Apache 2.0 license, which must go along with it, with OpenCV&#39;s copyright lines. OpenCV also built a small compression library, zlib, into the app, which has its own license.</p>
+<p>The camera shows one license per app: the package&#39;s <code>LICENSE</code> file, under <strong>Apps</strong> -&gt; the app -&gt; <strong>About</strong>. So the build adds a &quot;third-party software&quot; part to it, after your own license: what&#39;s included, where its source is, and the full license texts, read from the source that was built. Your <code>app/LICENSE</code> stays as it is. Do the same for every library or model you put in a package.</p>
 <h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
 <p>Open <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/blob/main/lessons/01-opencv/app/main.cpp" target="_blank" rel="noopener"><code>app/main.cpp</code></a>. Getting frames from VDO is the same as in C. Three C++ things are new:</p>
 <ul>

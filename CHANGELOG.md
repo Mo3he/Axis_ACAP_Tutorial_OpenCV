@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Every lesson (1.0.1): the package's `LICENSE`, which the camera shows, now also has OpenCV's copyright and license and the license of the zlib it bundles, with where their source is. Before, they were a separate file that the camera didn't show.
+
 ## 1.0.0
 
 - OpenCV lessons 1 to 4: build OpenCV for the camera and use it on video frames, check the color of an area, read a dial gauge, and notice when an area looks different from a saved reference.

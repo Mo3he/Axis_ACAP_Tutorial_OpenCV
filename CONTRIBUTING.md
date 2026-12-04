@@ -45,7 +45,7 @@ Each README follows the same sections, in this order: *What you'll learn*, *The 
 - The apps are C-like C++: GLib and the ACAP APIs as in C, OpenCV's `cv::` types, no classes of their own and no exceptions.
 - Every lesson's `Dockerfile` builds OpenCV with the same lines, so the step is built once and reused; change them in every lesson together. Add OpenCV modules to `BUILD_LIST` only when a lesson needs them.
 - Positions in settings are in percent of the picture, so they work at any frame size and with the page's picture.
-- Third-party libraries are built in the Dockerfile at a pinned version and checksum, linked statically where possible, and their license is added to the package with `acap-build -a`.
+- Third-party libraries are built in the Dockerfile at a pinned version and checksum, linked statically where possible, and their source, notice and license are added to the package's `LICENSE` at build time, after the app's own: the camera shows only that file.
 
 ## Images
 
