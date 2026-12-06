@@ -90,6 +90,9 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
+> [!NOTE]
+> The app reads its settings in its frame loop. Right after it starts, the first change can take up to a minute to show; after that, changes show within a few seconds.
+
 ```text
 Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match
 Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match

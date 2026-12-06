@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lesson 2: a note that the first settings change after the app starts can take up to a minute to show.
+
 ## 1.0.1
 
 - Every lesson (1.0.1): the package's `LICENSE`, which the camera shows, now also has OpenCV's copyright and license and the license of the zlib it bundles, with where their source is. Before, they were a separate file that the camera didn't show.
