@@ -40,7 +40,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 1's app,
 cam.sh stop ocv_hello
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-cam.sh install build/OpenCV_2_Color_1_0_1_aarch64.eap
+cam.sh install build/OpenCV_2_Color_1_0_2_aarch64.eap
 cam.sh start ocv_color
 ```
 
@@ -51,7 +51,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_hello"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_1_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_2_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_color"

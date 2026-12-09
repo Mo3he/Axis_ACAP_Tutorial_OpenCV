@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
 
+- Lesson apps in this release: Hello 1.0.2, Color 1.0.2, Gauge 1.0.2, Change 1.0.2.
 - The lesson apps declare AXIS OS 11.11 as their minimum (`compatibleOsVersions`), as the README already said; they declared 12.10.68. AXIS OS before 12.10 ignores the field.
 - Lesson 2: a note that the first settings change after the app starts can take up to a minute to show.
 
