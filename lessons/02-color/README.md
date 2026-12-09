@@ -1,7 +1,7 @@
 ---
 title: Check a color
 summary: Pick an area and its color on the app's own settings page, and send an event when the color changes. A warning light, a colored part, a door left open.
-time: 40 minutes
+time: 45 to 90 minutes
 needs: Lesson 1
 code: yes
 ---
@@ -28,6 +28,8 @@ The app has a settings page with a picture from the camera. You drag a box over 
 | `Tolerance` | How far red, green and blue may each be from the target, 1 to 255 |
 | `Camera` | Which view to look at: `1`, or a view area such as `2` |
 | `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
+
+![On the settings page you drag a box and pick a color; it shows a picture from the camera's image.cgi. 1, the page saves the Area, Color and Tolerance settings in the camera. 2, the app, ocv_color, reads them, and gets frames from the video through VDO. Once a second it compares the area's average color with the target. 3, while it matches, for at least two seconds, the Color matches event is on. 4, a camera rule can act on it: record or send a notification.](images/how-it-works.webp)
 
 ## Build, install and run
 

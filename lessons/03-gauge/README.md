@@ -1,7 +1,7 @@
 ---
 title: Read a gauge
 summary: Turn a camera into a meter reader. Click the gauge's center and scale on the settings page; the app finds the needle with OpenCV and sends its value, and an event when it's too high.
-time: 45 minutes
+time: 45 to 90 minutes
 needs: Lesson 2
 code: yes
 ---

@@ -1,7 +1,7 @@
 ---
 title: Notice a change
 summary: Save what an area normally looks like, and send an event when it looks different. A parked car, an open door, an empty shelf, with a few lines of OpenCV.
-time: 40 minutes
+time: 45 to 90 minutes
 needs: Lesson 2
 code: yes
 ---
@@ -28,6 +28,8 @@ You drag a box over the area on the settings page, and press **This is normal** 
 | `NewReference` | `yes` saves the current view as the reference; the app sets it back to `no` |
 | `Camera` | Which view to look at: `1`, or a view area such as `2` |
 | `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
+
+![1, on the settings page you press This is normal, which sets NewReference to yes. 2, the app, ocv_change, reads its settings and sets NewReference back to no. 3, it saves the current frame from VDO as its reference, a gray picture in a file in its localdata folder, and loads it again when it starts. Once a second it compares the area with the reference. 4, when at least MinChange percent of the area differs for two seconds, the Area changed event is on, and a camera rule can act on it.](images/how-it-works.webp)
 
 ## Build, install and run
 

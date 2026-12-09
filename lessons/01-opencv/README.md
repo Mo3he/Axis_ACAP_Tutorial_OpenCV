@@ -1,7 +1,7 @@
 ---
 title: Add OpenCV
 summary: Build the OpenCV library for the camera, link it into an app, and use it on live video frames. Everything after this builds on it.
-time: 30 minutes
+time: 30 to 60 minutes
 needs: Foundations lessons 0 to 3
 code: yes
 ---
@@ -26,6 +26,8 @@ The SDK doesn't include OpenCV, so this lesson builds it. Then the app reads sma
 | **brightness** | The average of the gray picture: 0 is black, 255 is white |
 | **center** | The average color of a small square in the middle of the picture |
 | **edges** | How much of the picture is edges: the outlines of things |
+
+![Inside the camera: 1, once a second the app, ocv_hello, takes one of the 640x360 NV12 frames VDO sends five times a second, and wraps it in cv::Mat images without copying it: gray from the Y plane and uv from the UV plane. 2, OpenCV measures the brightness with cv::mean of the gray image, the color of the middle square after cvtColorTwoPlane, and the edges with cv::Canny. 3, the app writes the three numbers to the app log.](images/how-it-works.webp)
 
 ## Build, install and run
 
