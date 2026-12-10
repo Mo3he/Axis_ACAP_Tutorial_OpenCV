@@ -266,7 +266,6 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
 
    </details>
 
-
 <!-- /exercise-steps -->
 
 TODO 1 is in the Makefile: until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads `brightness 0 center #000000 (R 0 G 0 B 0) edges 0.0%`: until TODOs 2 and 3, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).

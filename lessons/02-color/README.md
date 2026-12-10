@@ -270,7 +270,6 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color/exercise
 
    </details>
 
-
 <!-- /exercise-steps -->
 
 With the TODOs open, the exercise builds, with warnings such as `'on_setting' defined but not used`. The app runs, and every second logs `Area #000000, target #000000, difference 0 (tolerance 30): match`: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page's changes don't reach the app. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
