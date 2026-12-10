@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.3
 
-- Lesson apps: Hello 1.0.3, Color 1.0.3, Gauge 1.0.3, Change 1.0.3.
+- Lesson apps in this release: Hello 1.0.3, Color 1.0.3, Gauge 1.0.3, Change 1.0.3.
 - Every lesson asks the camera for the smallest frame size it offers from 640x360, in 16:9, and logs it, instead of asking for 640x360 itself: asked for a size it doesn't offer, a camera may give a much bigger one, which takes longer to look at, and some devices don't offer 640x360 at all. On an AXIS D6310 the size is 1280x720, and on an AXIS P1465-LE with AXIS OS 11.11, 1920x1080.
 - Lessons 2 to 4 point to the Industrial track's control panel page, a stack light and a gauge to show the camera on a phone or tablet, and the hub tests run each lesson on it.
 - New exercises: a round area in lesson 2, and saving the threshold picture to see what the gauge reader sees in lesson 3.
