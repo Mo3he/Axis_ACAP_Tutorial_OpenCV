@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "file": "app/main.cpp",
+      "cut": "    const char* dot                    = strrchr(name, '.');\n    settings_now[dot ? dot + 1 : name] = value ? value : \"\";\n",
+      "todo": "Keep the new value in settings_now, under the setting's short name: the part after the last dot. value can be NULL: then store an empty string.",
+      "hint": "strrchr() finds the last dot; the short name starts one character after it. settings_now is a std::map, so settings_now[key] = value adds or replaces."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "    if (!ax_parameter_register_callback(params, name, on_setting, NULL, &error)) {\n        syslog(LOG_WARNING, \"Could not watch the setting %s: %s\", name, error->message);\n        g_error_free(error);\n    }\n",
+      "todo": "Ask the camera to call on_setting() whenever this setting changes, with ax_parameter_register_callback(). If that fails, log a warning with the error's message and free the error.",
+      "hint": "The arguments are params, the setting's name, the callback, user data (NULL: on_setting needs none) and &error."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "    cv::Rect area(x * width / 100, y * height / 100, w * width / 100, h * height / 100);\n    area &= cv::Rect(0, 0, width, height);  // & keeps the part inside the picture\n",
+      "keep": "    cv::Rect area;\n",
+      "todo": "Turn the percentages x, y, w and h into a cv::Rect in pixels, and keep only the part inside the picture.",
+      "hint": "x and w are percent of width, y and h of height. For two rectangles, & is the part they share: area &= the whole picture."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            cv::Rect a(config.area.x & ~1, config.area.y & ~1, config.area.width & ~1,\n                       config.area.height & ~1);\n            cv::Mat area_bgr;\n            cv::cvtColorTwoPlane(gray(a), uv(cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2)),\n                                 area_bgr, cv::COLOR_YUV2BGR_NV12);\n",
+      "keep": "            cv::Mat area_bgr;\n",
+      "todo": "Turn only the area into color, in area_bgr: make its corners even (& ~1), then cv::cvtColorTwoPlane() of that part of gray and the same part of uv, at half the size.",
+      "hint": "Each U, V pair covers 2x2 pixels, so the area must start and end on even pixels, and its UV part is cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2)."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            for (int i = 0; i < 3; i++) {\n                difference = MAX(difference, (int)std::fabs(seen[i] - config.color[i]));\n            }\n",
+      "todo": "The difference is the biggest of the three: blue, green and red, each the distance between seen and config.color.",
+      "hint": "std::fabs() gives the distance, whichever is bigger. Loop over i from 0 to 2 and keep the biggest with MAX()."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            steady = match == matching ? 0 : steady + 1;\n",
+      "todo": "Count in steady how many seconds in a row the answer, match, has differed from matching: back to 0 as soon as they agree.",
+      "hint": "The code runs once a second, so one more each time is one more second. The if below switches matching once steady reaches STEADY_SECONDS."
+    }
+  ]
+}

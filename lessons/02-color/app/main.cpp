@@ -104,7 +104,7 @@ static unsigned read_camera() {
     return camera;
 }
 
-// The settings, read again each second so changes apply at once.
+// The settings the frame loop works with, from settings_now.
 struct Settings {
     cv::Rect area;     // in pixels
     bool have_color;   // false: learn the color now

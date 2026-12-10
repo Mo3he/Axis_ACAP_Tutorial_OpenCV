@@ -207,6 +207,70 @@ double edge_percent = 100.0 * cv::countNonZero(edges) / (width * height);
 3. **Gray is enough.** Log the brightness of the middle square from `gray` too. Compare it with the color.
 4. **Bigger.** Ask for 1280x720 frames. How does the time in brackets change?
 
+## Build it yourself
+
+Would you rather write the code than read it? The `exercise` folder is this lesson's app with the important pieces taken out, and a `TODO` comment where each one was. Fill them in, with *How the code works* above as your guide, then build and install it as before:
+
+```sh
+cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
+./build.sh
+```
+
+<!-- exercise-steps -->
+
+1. `app/Makefile`: Link OpenCV: add $(shell pkg-config --static --libs opencv4) before the other libraries. --static asks for everything a static OpenCV needs.
+
+   <details><summary>Hint</summary>
+
+   CXXFLAGS above already asks pkg-config for OpenCV's headers (--cflags opencv4). The libraries come from --libs, and the order matters: OpenCV first, then what it needs.
+
+   </details>
+
+2. `app/main.cpp`: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.
+
+   <details><summary>Hint</summary>
+
+   cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height.
+
+   </details>
+
+3. `app/main.cpp`: Turn the two planes into one color image in bgr with cv::cvtColorTwoPlane() and the conversion cv::COLOR_YUV2BGR_NV12.
+
+   <details><summary>Hint</summary>
+
+   The arguments are the Y plane, the UV plane, the result and the conversion. OpenCV makes bgr the right size itself.
+
+   </details>
+
+4. `app/main.cpp`: The brightness: the average of the gray image, with cv::mean().
+
+   <details><summary>Hint</summary>
+
+   cv::mean() returns a cv::Scalar, one average per channel. gray has one channel: [0].
+
+   </details>
+
+5. `app/main.cpp`: The color in the middle: a cv::Rect of 40 by 40 pixels around the center of the picture, and cv::mean() of that part of bgr.
+
+   <details><summary>Hint</summary>
+
+   cv::Rect(x, y, width, height) starts at its top-left corner. bgr(rect) is a view of that part of the image, not a copy.
+
+   </details>
+
+6. `app/main.cpp`: Mark the edges of gray in edges with cv::Canny(), with the thresholds 50 and 150.
+
+   <details><summary>Hint</summary>
+
+   Canny works on a gray image and writes white (255) where it finds an edge; cv::countNonZero() on the next line counts them.
+
+   </details>
+
+
+<!-- /exercise-steps -->
+
+TODO 1 is in the Makefile: until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads `brightness 0 center #000000 (R 0 G 0 B 0) edges 0.0%`: until TODOs 2 and 3, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
+
 ## Build it with AI
 
 An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.

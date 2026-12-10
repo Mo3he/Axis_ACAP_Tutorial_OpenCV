@@ -43,7 +43,7 @@
   <main class="wrap lesson">
     <aside class="lesson-nav" aria-label="Lessons">
       <a class="track-home" href=".././">OpenCV</a>
-      <ol><li class="current"><a href="../01-opencv/" aria-current="page"><span class="num">1</span>Add OpenCV</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-build-works-adding-opencv">How the build works: adding OpenCV</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
+      <ol><li class="current"><a href="../01-opencv/" aria-current="page"><span class="num">1</span>Add OpenCV</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-build-works-adding-opencv">How the build works: adding OpenCV</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-yourself">Build it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../02-color/"><span class="num">2</span>Check a color</a></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
     </aside>
     <article class="prose">
 <h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
@@ -246,6 +246,36 @@ double edge_percent = 100.0 * cv::countNonZero(edges) / (width * height);</code>
 <li><strong>Gray is enough.</strong> Log the brightness of the middle square from <code>gray</code> too. Compare it with the color.</li>
 <li><strong>Bigger.</strong> Ask for 1280x720 frames. How does the time in brackets change?</li>
 </ol>
+<h2 id="build-it-yourself"><a class="anchor" href="#build-it-yourself" aria-hidden="true">#</a>Build it yourself</h2>
+<p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build and install it as before:</p>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
+./build.sh</code></pre></div>
+<!-- exercise-steps --><ol>
+<li><p><code>app/Makefile</code>: Link OpenCV: add $(shell pkg-config --static --libs opencv4) before the other libraries. --static asks for everything a static OpenCV needs.</p>
+<details><summary>Hint</summary><p>CXXFLAGS above already asks pkg-config for OpenCV&#39;s headers (--cflags opencv4). The libraries come from --libs, and the order matters: OpenCV first, then what it needs.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.</p>
+<details><summary>Hint</summary><p>cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Turn the two planes into one color image in bgr with cv::cvtColorTwoPlane() and the conversion cv::COLOR_YUV2BGR_NV12.</p>
+<details><summary>Hint</summary><p>The arguments are the Y plane, the UV plane, the result and the conversion. OpenCV makes bgr the right size itself.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: The brightness: the average of the gray image, with cv::mean().</p>
+<details><summary>Hint</summary><p>cv::mean() returns a cv::Scalar, one average per channel. gray has one channel: [0].</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: The color in the middle: a cv::Rect of 40 by 40 pixels around the center of the picture, and cv::mean() of that part of bgr.</p>
+<details><summary>Hint</summary><p>cv::Rect(x, y, width, height) starts at its top-left corner. bgr(rect) is a view of that part of the image, not a copy.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Mark the edges of gray in edges with cv::Canny(), with the thresholds 50 and 150.</p>
+<details><summary>Hint</summary><p>Canny works on a gray image and writes white (255) where it finds an edge; cv::countNonZero() on the next line counts them.</p>
+</details></li>
+</ol>
+<!-- /exercise-steps --><p>TODO 1 is in the Makefile: until it&#39;s done, the build ends with <code>undefined&nbsp;reference</code> errors for OpenCV, such as <code>cv::Mat::~Mat()</code>. After that the app runs, but every line reads <code>brightness 0 center #000000 (R 0 G 0 B 0) edges 0.0%</code>: until TODOs 2 and 3, OpenCV gets empty images and measures nothing. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/01-opencv/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>

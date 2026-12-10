@@ -43,7 +43,7 @@
   <main class="wrap lesson">
     <aside class="lesson-nav" aria-label="Lessons">
       <a class="track-home" href=".././">OpenCV</a>
-      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li class="current"><a href="../02-color/" aria-current="page"><span class="num">2</span>Check a color</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-settings-page-works">How the settings page works</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
+      <ol><li><a href="../01-opencv/"><span class="num">1</span>Add OpenCV</a></li><li class="current"><a href="../02-color/" aria-current="page"><span class="num">2</span>Check a color</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#how-the-settings-page-works">How the settings page works</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-yourself">Build it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../03-gauge/"><span class="num">3</span>Read a gauge</a></li><li><a href="../04-change/"><span class="num">4</span>Notice a change</a></li></ol>
     </aside>
     <article class="prose">
 <h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
@@ -246,6 +246,36 @@ if (steady &gt;= STEADY_SECONDS) {
 <li><strong>Show it on the video.</strong> Put the color that was seen on the video with an overlay text rule.</li>
 <li><strong>A round area.</strong> A lamp is round, and the corners of a box around it are something else. Make a mask the size of the area, draw a filled ellipse in it with <code>cv::ellipse</code>, and use it with <code>cv::mean(area_bgr,&nbsp;mask)</code>. Axis&#39;s color checker, below, offers both shapes.</li>
 </ol>
+<h2 id="build-it-yourself"><a class="anchor" href="#build-it-yourself" aria-hidden="true">#</a>Build it yourself</h2>
+<p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build and install it as before:</p>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color/exercise
+./build.sh</code></pre></div>
+<!-- exercise-steps --><ol>
+<li><p><code>app/main.cpp</code>: Keep the new value in settings_now, under the setting&#39;s short name: the part after the last dot. value can be NULL: then store an empty string.</p>
+<details><summary>Hint</summary><p>strrchr() finds the last dot; the short name starts one character after it. settings_now is a std::map, so settings_now[key] = value adds or replaces.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Ask the camera to call on_setting() whenever this setting changes, with ax_parameter_register_callback(). If that fails, log a warning with the error&#39;s message and free the error.</p>
+<details><summary>Hint</summary><p>The arguments are params, the setting&#39;s name, the callback, user data (NULL: on_setting needs none) and &amp;error.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Turn the percentages x, y, w and h into a cv::Rect in pixels, and keep only the part inside the picture.</p>
+<details><summary>Hint</summary><p>x and w are percent of width, y and h of height. For two rectangles, &amp; is the part they share: area &amp;= the whole picture.</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Turn only the area into color, in area_bgr: make its corners even (&amp; ~1), then cv::cvtColorTwoPlane() of that part of gray and the same part of uv, at half the size.</p>
+<details><summary>Hint</summary><p>Each U, V pair covers 2x2 pixels, so the area must start and end on even pixels, and its UV part is cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2).</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: The difference is the biggest of the three: blue, green and red, each the distance between seen and config.color.</p>
+<details><summary>Hint</summary><p>std::fabs() gives the distance, whichever is bigger. Loop over i from 0 to 2 and keep the biggest with MAX().</p>
+</details>
+</li>
+<li><p><code>app/main.cpp</code>: Count in steady how many seconds in a row the answer, match, has differed from matching: back to 0 as soon as they agree.</p>
+<details><summary>Hint</summary><p>The code runs once a second, so one more each time is one more second. The if below switches matching once steady reaches STEADY_SECONDS.</p>
+</details></li>
+</ol>
+<!-- /exercise-steps --><p>With the TODOs open, the exercise builds, with warnings such as <code>&#39;on_setting&#39; defined but not used</code>. The app runs, and every second logs <code>Area #000000, target #000000, difference 0 (tolerance 30): match</code>: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page&#39;s changes don&#39;t reach the app. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/02-color/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>

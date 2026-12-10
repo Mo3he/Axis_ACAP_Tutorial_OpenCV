@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.0.0",
+  "resources": {
+    "linux": {
+      "user": {
+        "groups": ["video"]
+      }
+    }
+  },
+  "acapPackageConf": {
+    "setup": {
+      "appName": "ocv_hello",
+      "friendlyName": "OpenCV 1 Hello",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.3",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    }
+  }
+}

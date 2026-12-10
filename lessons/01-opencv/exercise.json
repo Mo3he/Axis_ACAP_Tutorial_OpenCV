@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "file": "app/Makefile",
+      "cut": "LDLIBS += $(shell pkg-config --static --libs opencv4) $(shell pkg-config --libs $(PKGS))\n",
+      "keep": "LDLIBS += $(shell pkg-config --libs $(PKGS))\n",
+      "todo": "Link OpenCV: add $(shell pkg-config --static --libs opencv4) before the other libraries. --static asks for everything a static OpenCV needs.",
+      "hint": "CXXFLAGS above already asks pkg-config for OpenCV's headers (--cflags opencv4). The libraries come from --libs, and the order matters: OpenCV first, then what it needs."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            cv::Mat gray(height, width, CV_8UC1, data, pitch);\n            cv::Mat uv(height / 2, width / 2, CV_8UC2, data + (size_t)pitch * height, pitch);\n",
+      "keep": "            cv::Mat gray, uv;\n",
+      "todo": "Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.",
+      "hint": "cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            cv::cvtColorTwoPlane(gray, uv, bgr, cv::COLOR_YUV2BGR_NV12);\n",
+      "todo": "Turn the two planes into one color image in bgr with cv::cvtColorTwoPlane() and the conversion cv::COLOR_YUV2BGR_NV12.",
+      "hint": "The arguments are the Y plane, the UV plane, the result and the conversion. OpenCV makes bgr the right size itself."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            double brightness = cv::mean(gray)[0];\n",
+      "keep": "            double brightness = 0;\n",
+      "todo": "The brightness: the average of the gray image, with cv::mean().",
+      "hint": "cv::mean() returns a cv::Scalar, one average per channel. gray has one channel: [0]."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            cv::Rect middle(width / 2 - 20, height / 2 - 20, 40, 40);\n            cv::Scalar color = cv::mean(bgr(middle));\n",
+      "keep": "            cv::Scalar color;\n",
+      "todo": "The color in the middle: a cv::Rect of 40 by 40 pixels around the center of the picture, and cv::mean() of that part of bgr.",
+      "hint": "cv::Rect(x, y, width, height) starts at its top-left corner. bgr(rect) is a view of that part of the image, not a copy."
+    },
+    {
+      "file": "app/main.cpp",
+      "cut": "            cv::Canny(gray, edges, 50, 150);\n",
+      "todo": "Mark the edges of gray in edges with cv::Canny(), with the thresholds 50 and 150.",
+      "hint": "Canny works on a gray image and writes white (255) where it finds an edge; cv::countNonZero() on the next line counts them."
+    }
+  ]
+}
