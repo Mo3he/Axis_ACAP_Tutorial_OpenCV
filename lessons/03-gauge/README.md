@@ -41,7 +41,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 2's app,
 cam.sh stop ocv_color
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-cam.sh install build/OpenCV_3_Gauge_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_3_Gauge_1_0_3_aarch64.eap
 cam.sh start ocv_gauge
 ```
 
@@ -52,14 +52,14 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_color"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_2_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_3_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_gauge"
 ```
 <!-- /tabs -->
 
-Point the camera at a gauge. No gauge at hand? Show one on a phone or tablet: search for a picture of a pressure gauge, or draw one. A plain gauge with a dark needle on a light dial works best, and it should fill at least a third of the picture's height. If it's small in the picture, make a **view area** around it in the camera (**Video -> View areas**), and set `Camera` to that view area's number, such as `2`: the app and the page then use the zoomed-in view.
+Point the camera at a gauge. No gauge at hand? Show the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet: its gauge reads 0 to 10 bar, and its controls move the needle. Or search for a picture of a pressure gauge, or draw one. A plain gauge with a dark needle on a light dial works best, and it should fill at least a third of the picture's height. If it's small in the picture, make a **view area** around it in the camera (**Video -> View areas**), and set `Camera` to that view area's number, such as `2`: the app and the page then use the zoomed-in view.
 
 Open the settings page (**Apps** -> **OpenCV 3 Gauge** -> **Open**), click the center, the lowest mark and the highest mark, fill in the values, and press **Save**.
 
@@ -144,6 +144,7 @@ A real gauge isn't always at hand, so we tested `read_gauge()` on drawn gauges t
 2. **Light needle.** Some gauges have a light needle on a dark dial. Add a setting that uses `THRESH_BINARY` instead of `THRESH_BINARY_INV`.
 3. **Too low, too.** Add an `AlarmBelow` setting, and a second event.
 4. **Send it.** The event carries the value. Send it to an MQTT broker with the camera's MQTT client, as in [IoT lesson 1](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/01-events-mqtt/).
+5. **See what the app sees.** When no needle is found, it helps to look at the `dark` picture from step 2. Add the `imgcodecs` module to `BUILD_LIST` in the Dockerfile, with `WITH_WEBP=ON`, and save it with `cv::imwrite("/usr/local/packages/ocv_gauge/html/dark.webp", dark)` now and then. The camera serves the app's `html` folder, so the picture is at `http://<camera address>/local/ocv_gauge/dark.webp`. Axis's gauge reader, below, saves its steps for the same reason.
 
 ## Build it with AI
 

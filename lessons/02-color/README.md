@@ -42,7 +42,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 1's app,
 cam.sh stop ocv_hello
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-cam.sh install build/OpenCV_2_Color_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_2_Color_1_0_3_aarch64.eap
 cam.sh start ocv_color
 ```
 
@@ -53,7 +53,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_hello"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_2_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_3_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_color"
@@ -75,7 +75,7 @@ Area #44543e, target #404f3b, difference 5 (tolerance 30): match
 Area #44543e, target #404f3b, difference 5 (tolerance 30): match
 ```
 
-Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:
+Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. No colorful thing at hand? Open the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet in front of the camera, take the color of its lit green lamp, then tap **Red**: the green lamp goes dark, and the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:
 
 <!-- tabs:install -->
 ### cam.sh
@@ -111,7 +111,7 @@ Open [`app/html/index.html`](app/html/index.html). In [Foundations lesson 4](htt
 
 | The page wants to | It asks the camera for |
 | --- | --- |
-| Show a picture | `/axis-cgi/jpg/image.cgi?camera=1&resolution=640x360` |
+| Show a picture | `/axis-cgi/jpg/image.cgi?camera=1&resolution=640x360`, the size of the app's frames |
 | Read the settings | `/axis-cgi/param.cgi?action=list&group=root.ocv_color` |
 | Save them | `/axis-cgi/param.cgi?action=update&root.ocv_color.Area=...` |
 | Show the app's log | `/axis-cgi/admin/systemlog.cgi?appname=ocv_color` |
@@ -122,7 +122,7 @@ The manifest makes it the app's page, with an **Open** button:
 "settingPage": "index.html",
 ```
 
-The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the camera may give it another size than it asked for, such as 1440x1080 on AXIS OS 11. The page saves the box in **percent** of the picture, so it's right at any size.
+The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the smallest size the camera offers from 640x360, as in lesson 1, such as 1920x1080 on an AXIS P1465-LE. The page saves the box in **percent** of the picture, so it's right at any size.
 
 **Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A page may read a picture's pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 5 apart.
 
@@ -189,6 +189,7 @@ The axevent library does its work in GLib's main loop, but this app runs its own
 2. **Brightness only.** Some checks don't need color: is the lamp on? Compare only the brightness of the area, from the gray image.
 3. **Hue instead.** Turn the area into HSV with `cv::cvtColor(area_bgr, hsv, cv::COLOR_BGR2HSV)`, and compare only the **hue**, the color itself. It changes much less with the light than red, green and blue do.
 4. **Show it on the video.** Put the color that was seen on the video with an overlay text rule.
+5. **A round area.** A lamp is round, and the corners of a box around it are something else. Make a mask the size of the area, draw a filled ellipse in it with `cv::ellipse`, and use it with `cv::mean(area_bgr, mask)`. Axis's color checker, below, offers both shapes.
 
 ## Build it with AI
 
@@ -226,7 +227,7 @@ The app says "no match" although the area hasn't changed:
 <details>
 <summary>The settings page shows no picture</summary>
 
-The page asks for a picture of the size in `FrameSize`, which the app saves when it starts. Open `http://<camera address>/axis-cgi/jpg/image.cgi?resolution=640x360` in the browser to see the camera's answer. If the camera doesn't offer that size, pick one it lists for `WIDTH` and `HEIGHT` in `main.cpp`, and build again.
+The page asks for a picture of the size in `FrameSize`, which the app saves when it starts. The app's log says which size it chose: `the smallest from 640x360 is ...`. Open `http://<camera address>/axis-cgi/jpg/image.cgi?resolution=<that size>` in the browser to see the camera's answer.
 
 </details>
 

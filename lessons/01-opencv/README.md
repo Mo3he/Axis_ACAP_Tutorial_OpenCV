@@ -49,7 +49,7 @@ cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-cam.sh install build/OpenCV_1_Hello_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_1_Hello_1_0_3_aarch64.eap
 cam.sh start ocv_hello
 cam.sh follow ocv_hello
 ```
@@ -61,7 +61,7 @@ cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_1_Hello_1_0_2_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_1_Hello_1_0_3_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_hello"
@@ -76,13 +76,14 @@ The first build takes a few minutes longer than usual: it downloads and compiles
 ## What you should see
 
 ```text
-ocv_hello[3878806]: OpenCV 4.11.0
-ocv_hello[3878806]: Frames: 640x360 NV12, row pitch 640
-ocv_hello[3878806]: brightness 126   center #666a6e (R 102 G 106 B 110)   edges 16.6%   [5.9 ms]
-ocv_hello[3878806]: brightness 126   center #676a6f (R 103 G 106 B 111)   edges 16.6%   [7.9 ms]
+ocv_hello[878875]: OpenCV 4.11.0
+ocv_hello[878875]: The camera offers 2 sizes in 16:9; the smallest from 640x360 is 640x360
+ocv_hello[878875]: Frames: 640x360 NV12, row pitch 640
+ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 16.3%   [11.6 ms]
+ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 16.3%   [8.2 ms]
 ```
 
-Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds on ARTPEC-8 and ARTPEC-9. On AXIS OS 11, VDO may give bigger frames than you asked for, such as 1440x1080, which takes longer.
+Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds on ARTPEC-8 and ARTPEC-9. The app asks for the smallest frame size the camera offers from 640x360, in 16:9: on the test camera, 640x360 itself. An AXIS P1465-LE on AXIS OS 11.11 offers nothing smaller than 1920x1080, and there the three measurements took about 45 ms.
 
 ## How the build works: adding OpenCV
 
@@ -154,6 +155,8 @@ Open [`app/main.cpp`](app/main.cpp). Getting frames from VDO is the same as in C
 - **Images free themselves.** A `cv::Mat` releases its memory when it goes out of scope, at the closing `}` of its block. There's no `free()` to forget.
 - `cv::Scalar` holds up to four numbers, such as the blue, green and red of a color.
 - C++ has its own `bool`, with `true` and `false`. The lessons use it, and `int` and `double`, like OpenCV does. They use GLib's types, such as `gchar` and `gboolean`, only where a GLib or ACAP function asks for them. The two booleans aren't the same: `gboolean` is a whole `int`, and C++'s `bool` a single byte. So where axevent wants a pointer to a `gboolean`, in lesson 2, the app gives it one.
+
+**Which size.** `choose_size()` asks VDO which frame sizes the camera offers, in NV12 and 16:9, and takes the smallest from 640x360. Asked for a size it doesn't offer, a camera may give a much bigger one, which takes longer to look at. The other lessons in this track do the same.
 
 ### 1. A frame as an OpenCV image
 

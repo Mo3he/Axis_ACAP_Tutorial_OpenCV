@@ -42,7 +42,7 @@ If you opened a new terminal, load `camera.env` first. Then stop the previous ap
 cam.sh stop ocv_gauge
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/04-change
 ./build.sh
-cam.sh install build/OpenCV_4_Change_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_4_Change_1_0_3_aarch64.eap
 cam.sh start ocv_change
 ```
 
@@ -53,7 +53,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_gauge"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/04-change
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_4_Change_1_0_2_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_4_Change_1_0_3_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_change"
@@ -72,7 +72,7 @@ Saved this view as the reference
 0% of the area differs from the reference (event at 20%)
 ```
 
-Now put something in the area, take something away, or switch off a lamp that lights it. We tested it with a laptop screen in the area, which went from white to black. After two seconds:
+Now put something in the area, take something away, or switch off a lamp that lights it. The Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/), on a phone or tablet, is an easy test: draw the area around its gauge, then tap **Stack light** to take the gauge away. Moving the needle changes only a few percent of the area. We tested it with a laptop screen in the area, which went from white to black. After two seconds:
 
 ```text
 100% of the area differs from the reference (event at 20%)

@@ -45,7 +45,7 @@ cd ~/acap
 git clone https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV.git
 cd Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv
 ./build.sh
-cam.sh install build/OpenCV_1_Hello_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_1_Hello_1_0_3_aarch64.eap
 cam.sh start ocv_hello
 ```
 

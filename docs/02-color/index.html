@@ -141,13 +141,13 @@
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh stop ocv_hello
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-cam.sh install build/OpenCV_2_Color_1_0_2_aarch64.eap
+cam.sh install build/OpenCV_2_Color_1_0_3_aarch64.eap
 cam.sh start ocv_color</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=stop&amp;package=ocv_hello&quot;
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/OpenCV_2_Color_1_0_2_aarch64.eap \
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/OpenCV_2_Color_1_0_3_aarch64.eap \
   &quot;http://$CAM/axis-cgi/applications/upload.cgi&quot;
 curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=ocv_color&quot;</code></pre></div>
@@ -158,7 +158,7 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
 <p>The page shows the app&#39;s latest log lines. In the picture above, the color was taken from one spot of the leaves; the whole area is a little different, but well within the tolerance:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>Area #44543e, target #404f3b, difference 5 (tolerance 30): match
 Area #44543e, target #404f3b, difference 5 (tolerance 30): match</code></pre></div>
-<p>Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:</p>
+<p>Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. No colorful thing at hand? Open the Industrial track&#39;s <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/">control panel</a> on a phone or tablet in front of the camera, take the color of its lit green lamp, then tap <strong>Red</strong>: the green lamp goes dark, and the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:</p>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set ocv_color Color &quot;#ff0000&quot;</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode &quot;root.ocv_color.Color=#ff0000&quot;</code></pre></div>
@@ -180,7 +180,7 @@ Event: the color no longer matches</code></pre></div>
 </thead>
 <tbody><tr>
 <td>Show a picture</td>
-<td><code>/axis-cgi/jpg/image.cgi?camera=1&amp;resolution=640x360</code></td>
+<td><code>/axis-cgi/jpg/image.cgi?camera=1&amp;resolution=640x360</code>, the size of the app&#39;s frames</td>
 </tr>
 <tr>
 <td>Read the settings</td>
@@ -197,7 +197,7 @@ Event: the color no longer matches</code></pre></div>
 </tbody></table>
 <p>The manifest makes it the app&#39;s page, with an <strong>Open</strong> button:</p>
 <div class="code"><span class="lang">json</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>&quot;settingPage&quot;: &quot;index.html&quot;,</code></pre></div>
-<p>The page asks for the same view (<code>Camera</code>) and size (<code>FrameSize</code>) as the app&#39;s frames, so a box on the page covers the same part of the picture the app looks at. The app saves <code>FrameSize</code> when it starts: the camera may give it another size than it asked for, such as 1440x1080 on AXIS OS 11. The page saves the box in <strong>percent</strong> of the picture, so it&#39;s right at any size.</p>
+<p>The page asks for the same view (<code>Camera</code>) and size (<code>FrameSize</code>) as the app&#39;s frames, so a box on the page covers the same part of the picture the app looks at. The app saves <code>FrameSize</code> when it starts: the smallest size the camera offers from 640x360, as in lesson 1, such as 1920x1080 on an AXIS P1465-LE. The page saves the box in <strong>percent</strong> of the picture, so it&#39;s right at any size.</p>
 <p><strong>Taking a color.</strong> When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with <code>getImageData</code>. A page may read a picture&#39;s pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 5 apart.</p>
 <h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
 <p>Open <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/blob/main/lessons/02-color/app/main.cpp" target="_blank" rel="noopener"><code>app/main.cpp</code></a>. Frames come in as in lesson 1; settings and events work as in Foundations lessons 2 and 3.</p>
@@ -235,6 +235,7 @@ if (steady &gt;= STEADY_SECONDS) {
 <li><strong>Brightness only.</strong> Some checks don&#39;t need color: is the lamp on? Compare only the brightness of the area, from the gray image.</li>
 <li><strong>Hue instead.</strong> Turn the area into HSV with <code>cv::cvtColor(area_bgr, hsv, cv::COLOR_BGR2HSV)</code>, and compare only the <strong>hue</strong>, the color itself. It changes much less with the light than red, green and blue do.</li>
 <li><strong>Show it on the video.</strong> Put the color that was seen on the video with an overlay text rule.</li>
+<li><strong>A round area.</strong> A lamp is round, and the corners of a box around it are something else. Make a mask the size of the area, draw a filled ellipse in it with <code>cv::ellipse</code>, and use it with <code>cv::mean(area_bgr,&nbsp;mask)</code>. Axis&#39;s color checker, below, offers both shapes.</li>
 </ol>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.</p>
@@ -254,7 +255,7 @@ if (steady &gt;= STEADY_SECONDS) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary>The settings page shows no picture</summary><p>The page asks for a picture of the size in <code>FrameSize</code>, which the app saves when it starts. Open <code>http://&lt;camera address&gt;/axis-cgi/jpg/image.cgi?resolution=640x360</code> in the browser to see the camera&#39;s answer. If the camera doesn&#39;t offer that size, pick one it lists for <code>WIDTH</code> and <code>HEIGHT</code> in <code>main.cpp</code>, and build again.</p>
+<summary>The settings page shows no picture</summary><p>The page asks for a picture of the size in <code>FrameSize</code>, which the app saves when it starts. The app&#39;s log says which size it chose: <code>the smallest from 640x360 is ...</code>. Open <code>http://&lt;camera address&gt;/axis-cgi/jpg/image.cgi?resolution=&lt;that size&gt;</code> in the browser to see the camera&#39;s answer.</p>
 </details><details>
 <summary>It never matches, or always matches</summary><p>Look at the log: the difference tells you how far off the color is. Raise <code>Tolerance</code> if the light changes a lot, lower it if two colors are close. Take the color again when the area looks right.</p>
 </details><details>
