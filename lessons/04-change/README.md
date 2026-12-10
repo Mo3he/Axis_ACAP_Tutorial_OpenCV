@@ -139,7 +139,7 @@ if (config.new_reference || !have_reference) {
     now.copyTo(reference);
     save_reference(reference);
     if (config.new_reference) {
-        ax_parameter_set(params, "NewReference", "no", TRUE, NULL);
+        save_setting(params, "NewReference", "no", NULL);
     }
 ```
 

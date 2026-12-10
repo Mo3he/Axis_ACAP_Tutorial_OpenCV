@@ -17,12 +17,14 @@
 #include <axsdk/axevent.h>
 #include <axsdk/axparameter.h>
 #include <glib.h>
+#include <map>
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <syslog.h>
 #include <vdo-buffer.h>
 #include <vdo-channel.h>
@@ -49,12 +51,55 @@ static void on_signal(int) {
     running = 0;
 }
 
+// The settings, as the camera last sent them. Asking the camera each time,
+// with ax_parameter_get(), can stall the app: right after a settings page
+// saved several settings at once, the camera took a whole minute to answer,
+// and no frames were looked at meanwhile. So the app asks once, at the start,
+// and the camera calls on_setting() with each new value. The call comes from
+// g_main_context_iteration() in the frame loop.
+static std::map<std::string, std::string> settings_now;
+
+static void on_setting(const gchar* name, const gchar* value, gpointer) {
+    // The name comes as root.<app>.<setting>.
+    const char* dot                    = strrchr(name, '.');
+    settings_now[dot ? dot + 1 : name] = value ? value : "";
+}
+
+static void watch_setting(AXParameter* params, const char* name) {
+    gchar* value = NULL;
+    if (ax_parameter_get(params, name, &value, NULL)) {
+        settings_now[name] = value;
+    }
+    g_free(value);
+    GError* error = NULL;
+    if (!ax_parameter_register_callback(params, name, on_setting, NULL, &error)) {
+        syslog(LOG_WARNING, "Could not watch the setting %s: %s", name, error->message);
+        g_error_free(error);
+    }
+}
+
+// Like ax_parameter_get(), from settings_now: FALSE if the setting is missing.
+static gboolean get_setting(const char* name, gchar** value) {
+    auto found = settings_now.find(name);
+    if (found == settings_now.end()) {
+        return FALSE;
+    }
+    *value = g_strdup(found->second.c_str());
+    return TRUE;
+}
+
+// Saves a setting, and keeps settings_now in step until the camera's call.
+static gboolean save_setting(AXParameter* params, const char* name, const char* value, GError** error) {
+    settings_now[name] = value;
+    return ax_parameter_set(params, name, value, TRUE, error);
+}
+
 // Camera: which view the app looks at. 1 is the camera's first view; with
 // view areas set up, the next numbers are the view areas.
-static unsigned read_camera(AXParameter* params) {
+static unsigned read_camera() {
     gchar* value    = NULL;
     unsigned camera = 1;
-    if (ax_parameter_get(params, "Camera", &value, NULL)) {
+    if (get_setting("Camera", &value)) {
         camera = CLAMP(atoi(value), 1, 8);
     }
     g_free(value);
@@ -83,21 +128,20 @@ static cv::Rect parse_area(const char* text, int width, int height) {
     return area;
 }
 
-static void read_settings(AXParameter* params, int width, int height, Settings* s) {
+static void read_settings(int width, int height, Settings* s) {
     gchar* value = NULL;
-    if (ax_parameter_get(params, "Area", &value, NULL)) {
+    if (get_setting("Area", &value)) {
         s->area = parse_area(value, width, height);
     }
     g_free(value);
     value         = NULL;
     s->min_change = 20;
-    if (ax_parameter_get(params, "MinChange", &value, NULL)) {
+    if (get_setting("MinChange", &value)) {
         s->min_change = CLAMP(atoi(value), 1, 100);
     }
     g_free(value);
     value            = NULL;
-    s->new_reference = ax_parameter_get(params, "NewReference", &value, NULL) &&
-                       g_strcmp0(value, "yes") == 0;
+    s->new_reference = get_setting("NewReference", &value) && g_strcmp0(value, "yes") == 0;
     g_free(value);
 }
 
@@ -218,12 +262,15 @@ int main() {
         syslog(LOG_ERR, "Could not open the settings: %s", error->message);
         return EXIT_FAILURE;
     }
+    for (const char* name : {"Camera", "Area", "MinChange", "NewReference"}) {
+        watch_setting(params, name);
+    }
     AXEventHandler* events = ax_event_handler_new();
     guint event_id         = declare_event(events);
 
     // Frames, as in lesson 1.
     g_autoptr(VdoMap) settings = vdo_map_new();
-    unsigned camera            = read_camera(params);
+    unsigned camera            = read_camera();
     vdo_map_set_uint32(settings, "channel", camera);
     VdoPair32u resolution = choose_size(camera);
     vdo_map_set_uint32(settings, "format", VDO_FORMAT_YUV);
@@ -293,11 +340,11 @@ int main() {
         if (frame++ % FPS == 0) {
             // Another camera view: exit, and the camera starts the app again
             // (runMode respawn), with a stream from the new view.
-            if (read_camera(params) != camera) {
+            if (read_camera() != camera) {
                 syslog(LOG_INFO, "Camera changed, restarting");
                 break;
             }
-            read_settings(params, width, height, &config);
+            read_settings(width, height, &config);
 
             // 2. Smooth the gray picture, so camera noise doesn't count as a
             //    change.
@@ -311,7 +358,7 @@ int main() {
                 save_reference(reference_file, reference);
                 have_reference = true;
                 if (config.new_reference) {
-                    ax_parameter_set(params, "NewReference", "no", TRUE, NULL);
+                    save_setting(params, "NewReference", "no", NULL);
                 }
                 syslog(LOG_INFO, "Saved this view as the reference");
             }

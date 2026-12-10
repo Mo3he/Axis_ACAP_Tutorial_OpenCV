@@ -6,7 +6,8 @@
 - Every lesson asks the camera for the smallest frame size it offers from 640x360, in 16:9, and logs it, instead of asking for 640x360 itself: asked for a size it doesn't offer, a camera may give a much bigger one, which takes longer to look at, and some devices don't offer 640x360 at all. On an AXIS D6310 the size is 1280x720, and on an AXIS P1465-LE with AXIS OS 11.11, 1920x1080.
 - Lessons 2 to 4 point to the Industrial track's control panel page, a stack light and a gauge to show the camera on a phone or tablet, and the hub tests run each lesson on it.
 - New exercises: a round area in lesson 2, and saving the threshold picture to see what the gauge reader sees in lesson 3.
-- Lessons 2 to 4: the outputs and settings-page pictures retaken on the control panel, on an AXIS P1465-LE. Lessons 2 and 3 say that the first settings change after the app starts can take a minute or more, and that a restart reads the settings at once.
+- Lessons 2 to 4: the outputs and settings-page pictures retaken on the control panel, on an AXIS P1465-LE.
+- Lessons 2 to 4: settings changes show within a second. The apps no longer ask the camera for their settings in the frame loop: right after a settings page saved several settings at once, `ax_parameter_get` took a whole minute to answer, and the app looked at no frames meanwhile. Now the camera calls the app when a setting changes (`ax_parameter_register_callback`), as in Axis's axparameter example. Lesson 2 explains how.
 - Every lesson logs plainly when a camera lists no 16:9 size, such as the AXIS Q1961-TE thermal camera, which still gives frames of the size asked for.
 
 ## 1.0.2

@@ -197,7 +197,7 @@ g_file_set_contents(path, (const gchar*)reference.data, reference.total(), &amp;
     now.copyTo(reference);
     save_reference(reference);
     if (config.new_reference) {
-        ax_parameter_set(params, &quot;NewReference&quot;, &quot;no&quot;, TRUE, NULL);
+        save_setting(params, &quot;NewReference&quot;, &quot;no&quot;, NULL);
     }</code></pre></div>
 <p>The page&#39;s <strong>This is normal</strong> button sets <code>NewReference</code> to <code>yes</code>. The app takes the reference, and sets it back to <code>no</code>. The page needs no server in the app, as in lesson 2, and <code>cam.sh set ocv_change NewReference yes</code> does the same.</p>
 <p><code>copyTo</code> copies the picture. A plain <code>reference&nbsp;=&nbsp;now</code> would only share it: OpenCV images share their pixels until you copy them.</p>

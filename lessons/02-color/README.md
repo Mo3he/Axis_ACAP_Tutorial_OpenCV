@@ -99,9 +99,6 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
-> [!NOTE]
-> The app reads its settings in its frame loop. Right after it starts, the first change can take a minute or more to show; after that, changes show within a few seconds. Restart the app to have it read them at once.
-
 With the green lamp lit again:
 
 ```text
@@ -150,18 +147,32 @@ cv::Scalar seen = cv::mean(area_bgr);
 
 Only the area is turned into color, not the whole picture. Its UV part is the same rectangle at half the size. `& ~1` makes the numbers even, because each U, V pair covers 2x2 pixels.
 
-### 2. Settings the app saves itself
+### 2. Settings arrive when they change
+
+```cpp
+for (const char* name : {"Camera", "Area", "Color", "Tolerance"}) {
+    watch_setting(params, name);
+}
+```
+
+`watch_setting()` reads a setting once, at the start, and asks the camera to call `on_setting()` whenever it changes. `on_setting()` keeps the newest values in `settings_now`, and the frame loop reads them from there with `get_setting()`, which costs nothing.
+
+Why not ask the camera each second with `ax_parameter_get`? We tried: right after the settings page saved several settings at once, the camera took a whole minute to answer, and the app looked at no frames meanwhile. With the callback, a change shows within a second. Axis's [axparameter example](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/axparameter) works the same way.
+
+The camera's calls come through GLib's main loop, so the frame loop lets GLib do its work after each frame: see part 6.
+
+### 3. Settings the app saves itself
 
 ```cpp
 ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
 ...
 if (!config.have_color) {
-    ax_parameter_set(params, "Color", seen_hex, TRUE, &perror);
+    save_setting(params, "Color", seen_hex, &perror);
 ```
 
-An app can change its own settings with `ax_parameter_set`, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when `Color` is empty, for example when you set it with `cam.sh set ocv_color Color ""`, it takes the area's current color as the target, and saves it.
+An app can change its own settings with `ax_parameter_set`, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when `Color` is empty, for example when you set it with `cam.sh set ocv_color Color ""`, it takes the area's current color as the target, and saves it. `save_setting()` also puts the new color in `settings_now` straight away, so the next frame uses it.
 
-### 3. Compare
+### 4. Compare
 
 ```cpp
 for (int i = 0; i < 3; i++) {
@@ -172,7 +183,7 @@ bool match = difference <= config.tolerance;
 
 The difference is the biggest of the three: blue, green and red. So a tolerance of 30 means each may be up to 30 away from the target. Light changes colors, more than you'd think: in a room with daylight, you'll need a higher tolerance than under a fixed lamp.
 
-### 4. Keep the event steady
+### 5. Keep the event steady
 
 ```cpp
 steady = match == matching ? 0 : steady + 1;
@@ -183,14 +194,14 @@ if (steady >= STEADY_SECONDS) {
 
 The event only follows a new answer once it has lasted `STEADY_SECONDS`, two seconds. A hand waved past the area doesn't switch it off and on again. The event also carries the color that was seen, so a rule or another system can show it.
 
-### 5. Events in a frame loop
+### 6. Events and settings in a frame loop
 
 ```cpp
 while (g_main_context_iteration(NULL, FALSE)) {
 }
 ```
 
-The axevent library does its work in GLib's main loop, but this app runs its own loop, waiting for frames. So after each frame it lets GLib do whatever is waiting, such as finishing the event declaration. [Computer vision lesson 4](https://axis.mohome.net/Axis_ACAP_Tutorial_CV/04-act/) uses the same trick.
+The axevent library does its work in GLib's main loop, but this app runs its own loop, waiting for frames. So after each frame it lets GLib do whatever is waiting, such as finishing the event declaration, or calling `on_setting()` with a new setting. [Computer vision lesson 4](https://axis.mohome.net/Axis_ACAP_Tutorial_CV/04-act/) uses the same trick.
 
 ## Try it yourself
 

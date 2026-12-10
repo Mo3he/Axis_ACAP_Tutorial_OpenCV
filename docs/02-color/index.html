@@ -165,9 +165,7 @@ Event: the color no longer matches</code></pre></div>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set ocv_color Color &quot;#ff0000&quot;</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode &quot;root.ocv_color.Color=#ff0000&quot;</code></pre></div>
-</div></div><div class="callout note"><strong>Note</strong><p>The app reads its settings in its frame loop. Right after it starts, the first change can take a minute or more to show; after that, changes show within a few seconds. Restart the app to have it read them at once.</p>
-</div>
-<p>With the green lamp lit again:</p>
+</div></div><p>With the green lamp lit again:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>Area #50f850, target #ff0000, difference 248 (tolerance 30): no match
 Area #50f750, target #ff0000, difference 247 (tolerance 30): no match
 Event: the color no longer matches</code></pre></div>
@@ -211,28 +209,35 @@ cv::cvtColorTwoPlane(gray(a), uv(cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.heigh
                      area_bgr, cv::COLOR_YUV2BGR_NV12);
 cv::Scalar seen = cv::mean(area_bgr);</code></pre></div>
 <p>Only the area is turned into color, not the whole picture. Its UV part is the same rectangle at half the size. <code>&amp;&nbsp;~1</code> makes the numbers even, because each U, V pair covers 2x2 pixels.</p>
-<h3 id="2-settings-the-app-saves-itself"><a class="anchor" href="#2-settings-the-app-saves-itself" aria-hidden="true">#</a>2. Settings the app saves itself</h3>
+<h3 id="2-settings-arrive-when-they-change"><a class="anchor" href="#2-settings-arrive-when-they-change" aria-hidden="true">#</a>2. Settings arrive when they change</h3>
+<div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>for (const char* name : {&quot;Camera&quot;, &quot;Area&quot;, &quot;Color&quot;, &quot;Tolerance&quot;}) {
+    watch_setting(params, name);
+}</code></pre></div>
+<p><code>watch_setting()</code> reads a setting once, at the start, and asks the camera to call <code>on_setting()</code> whenever it changes. <code>on_setting()</code> keeps the newest values in <code>settings_now</code>, and the frame loop reads them from there with <code>get_setting()</code>, which costs nothing.</p>
+<p>Why not ask the camera each second with <code>ax_parameter_get</code>? We tried: right after the settings page saved several settings at once, the camera took a whole minute to answer, and the app looked at no frames meanwhile. With the callback, a change shows within a second. Axis&#39;s <a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/axparameter" target="_blank" rel="noopener">axparameter example</a> works the same way.</p>
+<p>The camera&#39;s calls come through GLib&#39;s main loop, so the frame loop lets GLib do its work after each frame: see part 6.</p>
+<h3 id="3-settings-the-app-saves-itself"><a class="anchor" href="#3-settings-the-app-saves-itself" aria-hidden="true">#</a>3. Settings the app saves itself</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>ax_parameter_set(params, &quot;FrameSize&quot;, frame_size, TRUE, NULL);
 ...
 if (!config.have_color) {
-    ax_parameter_set(params, &quot;Color&quot;, seen_hex, TRUE, &amp;perror);</code></pre></div>
-<p>An app can change its own settings with <code>ax_parameter_set</code>, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when <code>Color</code> is empty, for example when you set it with <code>cam.sh set ocv_color Color &quot;&quot;</code>, it takes the area&#39;s current color as the target, and saves it.</p>
-<h3 id="3-compare"><a class="anchor" href="#3-compare" aria-hidden="true">#</a>3. Compare</h3>
+    save_setting(params, &quot;Color&quot;, seen_hex, &amp;perror);</code></pre></div>
+<p>An app can change its own settings with <code>ax_parameter_set</code>, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when <code>Color</code> is empty, for example when you set it with <code>cam.sh set ocv_color Color &quot;&quot;</code>, it takes the area&#39;s current color as the target, and saves it. <code>save_setting()</code> also puts the new color in <code>settings_now</code> straight away, so the next frame uses it.</p>
+<h3 id="4-compare"><a class="anchor" href="#4-compare" aria-hidden="true">#</a>4. Compare</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>for (int i = 0; i &lt; 3; i++) {
     difference = MAX(difference, (int)std::fabs(seen[i] - config.color[i]));
 }
 bool match = difference &lt;= config.tolerance;</code></pre></div>
 <p>The difference is the biggest of the three: blue, green and red. So a tolerance of 30 means each may be up to 30 away from the target. Light changes colors, more than you&#39;d think: in a room with daylight, you&#39;ll need a higher tolerance than under a fixed lamp.</p>
-<h3 id="4-keep-the-event-steady"><a class="anchor" href="#4-keep-the-event-steady" aria-hidden="true">#</a>4. Keep the event steady</h3>
+<h3 id="5-keep-the-event-steady"><a class="anchor" href="#5-keep-the-event-steady" aria-hidden="true">#</a>5. Keep the event steady</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>steady = match == matching ? 0 : steady + 1;
 if (steady &gt;= STEADY_SECONDS) {
     matching = match;
     send_event(events, event_id, matching, seen_hex);</code></pre></div>
 <p>The event only follows a new answer once it has lasted <code>STEADY_SECONDS</code>, two seconds. A hand waved past the area doesn&#39;t switch it off and on again. The event also carries the color that was seen, so a rule or another system can show it.</p>
-<h3 id="5-events-in-a-frame-loop"><a class="anchor" href="#5-events-in-a-frame-loop" aria-hidden="true">#</a>5. Events in a frame loop</h3>
+<h3 id="6-events-and-settings-in-a-frame-loop"><a class="anchor" href="#6-events-and-settings-in-a-frame-loop" aria-hidden="true">#</a>6. Events and settings in a frame loop</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>while (g_main_context_iteration(NULL, FALSE)) {
 }</code></pre></div>
-<p>The axevent library does its work in GLib&#39;s main loop, but this app runs its own loop, waiting for frames. So after each frame it lets GLib do whatever is waiting, such as finishing the event declaration. <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_CV/04-act/">Computer vision lesson 4</a> uses the same trick.</p>
+<p>The axevent library does its work in GLib&#39;s main loop, but this app runs its own loop, waiting for frames. So after each frame it lets GLib do whatever is waiting, such as finishing the event declaration, or calling <code>on_setting()</code> with a new setting. <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_CV/04-act/">Computer vision lesson 4</a> uses the same trick.</p>
 <h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
 <ol>
 <li><strong>Several areas.</strong> Check two areas, each with its own color and event, such as two status lights.</li>

@@ -83,12 +83,9 @@ At 5 it read 5.11. If no needle is found, the log says so, with how dark the bes
 No needle found (best ray 0% dark): check the three points
 ```
 
-> [!NOTE]
-> The app reads its settings once a second. Right after it starts, the first change can take a minute or more to reach it; after that, changes show within a few seconds. Restart the app to have it read them at once.
-
 ## How the code works
 
-Open [`app/main.cpp`](app/main.cpp). The settings page, settings and the event work as in lesson 2. The new part is `read_gauge()`.
+Open [`app/main.cpp`](app/main.cpp). The settings page, settings and the event work as in lesson 2: the camera tells the app when a setting changes. The new part is `read_gauge()`.
 
 ![How the app finds the needle: 1, it cuts out the gauge and blurs it; 2, adaptiveThreshold marks the parts darker than their surroundings; 3, it counts the dark points on a ray from the center for each angle, and the darkest ray is the needle](images/how-it-works.webp)
 

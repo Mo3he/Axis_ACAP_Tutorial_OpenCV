@@ -17,11 +17,14 @@
 #include <axsdk/axparameter.h>
 #include <cmath>
 #include <glib.h>
+#include <map>
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <string>
 #include <syslog.h>
 #include <vdo-buffer.h>
 #include <vdo-channel.h>
@@ -50,12 +53,49 @@ static void on_signal(int) {
     running = 0;
 }
 
+// The settings, as the camera last sent them. Asking the camera each time,
+// with ax_parameter_get(), can stall the app: right after a settings page
+// saved several settings at once, the camera took a whole minute to answer,
+// and no frames were looked at meanwhile. So the app asks once, at the start,
+// and the camera calls on_setting() with each new value. The call comes from
+// g_main_context_iteration() in the frame loop.
+static std::map<std::string, std::string> settings_now;
+
+static void on_setting(const gchar* name, const gchar* value, gpointer) {
+    // The name comes as root.<app>.<setting>.
+    const char* dot                    = strrchr(name, '.');
+    settings_now[dot ? dot + 1 : name] = value ? value : "";
+}
+
+static void watch_setting(AXParameter* params, const char* name) {
+    gchar* value = NULL;
+    if (ax_parameter_get(params, name, &value, NULL)) {
+        settings_now[name] = value;
+    }
+    g_free(value);
+    GError* error = NULL;
+    if (!ax_parameter_register_callback(params, name, on_setting, NULL, &error)) {
+        syslog(LOG_WARNING, "Could not watch the setting %s: %s", name, error->message);
+        g_error_free(error);
+    }
+}
+
+// Like ax_parameter_get(), from settings_now: FALSE if the setting is missing.
+static gboolean get_setting(const char* name, gchar** value) {
+    auto found = settings_now.find(name);
+    if (found == settings_now.end()) {
+        return FALSE;
+    }
+    *value = g_strdup(found->second.c_str());
+    return TRUE;
+}
+
 // Camera: which view the app looks at. 1 is the camera's first view; with
 // view areas set up, the next numbers are the view areas.
-static unsigned read_camera(AXParameter* params) {
+static unsigned read_camera() {
     gchar* value    = NULL;
     unsigned camera = 1;
-    if (ax_parameter_get(params, "Camera", &value, NULL)) {
+    if (get_setting("Camera", &value)) {
         camera = CLAMP(atoi(value), 1, 8);
     }
     g_free(value);
@@ -77,22 +117,22 @@ static cv::Point2d parse_point(const char* text, int width, int height) {
     return cv::Point2d(x * width / 100, y * height / 100);
 }
 
-static gchar* get(AXParameter* params, const char* name, const char* fallback) {
+static gchar* get(const char* name, const char* fallback) {
     gchar* value = NULL;
-    if (!ax_parameter_get(params, name, &value, NULL)) {
+    if (!get_setting(name, &value)) {
         value = g_strdup(fallback);
     }
     return value;
 }
 
-static void read_settings(AXParameter* params, int width, int height, Settings* s) {
-    g_autofree gchar* center    = get(params, "Center", "50,50");
-    g_autofree gchar* min       = get(params, "Min", "35,70");
-    g_autofree gchar* max       = get(params, "Max", "65,70");
-    g_autofree gchar* clockwise = get(params, "Clockwise", "yes");
-    g_autofree gchar* min_value = get(params, "MinValue", "0");
-    g_autofree gchar* max_value = get(params, "MaxValue", "100");
-    g_autofree gchar* alarm     = get(params, "AlarmAbove", "80");
+static void read_settings(int width, int height, Settings* s) {
+    g_autofree gchar* center    = get("Center", "50,50");
+    g_autofree gchar* min       = get("Min", "35,70");
+    g_autofree gchar* max       = get("Max", "65,70");
+    g_autofree gchar* clockwise = get("Clockwise", "yes");
+    g_autofree gchar* min_value = get("MinValue", "0");
+    g_autofree gchar* max_value = get("MaxValue", "100");
+    g_autofree gchar* alarm     = get("AlarmAbove", "80");
     s->center                   = parse_point(center, width, height);
     s->min                      = parse_point(min, width, height);
     s->max                      = parse_point(max, width, height);
@@ -272,12 +312,15 @@ int main() {
         syslog(LOG_ERR, "Could not open the settings: %s", error->message);
         return EXIT_FAILURE;
     }
+    for (const char* name : {"Camera", "Center", "Min", "Max", "Clockwise", "MinValue", "MaxValue", "AlarmAbove"}) {
+        watch_setting(params, name);
+    }
     AXEventHandler* events = ax_event_handler_new();
     guint event_id         = declare_event(events);
 
     // Frames, as in lesson 1.
     g_autoptr(VdoMap) settings = vdo_map_new();
-    unsigned camera            = read_camera(params);
+    unsigned camera            = read_camera();
     vdo_map_set_uint32(settings, "channel", camera);
     VdoPair32u resolution = choose_size(camera);
     vdo_map_set_uint32(settings, "format", VDO_FORMAT_YUV);
@@ -340,11 +383,11 @@ int main() {
         if (frame++ % FPS == 0) {
             // Another camera view: exit, and the camera starts the app again
             // (runMode respawn), with a stream from the new view.
-            if (read_camera(params) != camera) {
+            if (read_camera() != camera) {
                 syslog(LOG_INFO, "Camera changed, restarting");
                 break;
             }
-            read_settings(params, width, height, &config);
+            read_settings(width, height, &config);
 
             // The gauge needs no color: the Y plane is the gray image.
             cv::Mat gray(height, width, CV_8UC1, vdo_buffer_get_data(buffer), pitch);
