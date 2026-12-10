@@ -62,20 +62,27 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 
 Then open the settings page: in the camera's web page, go to **Apps**, and click **Open** on **OpenCV 2 Color**. Or go straight to `http://<camera address>/local/ocv_color/index.html`.
 
-![The settings page: the area over a plant's leaves, and their green as the target color](images/page.webp)
+![The settings page: a picture of the Industrial track's control panel from the camera, with the area over the lit green lamp of its stack light, #57f057 as the target color, and the log saying match](images/page.webp)
 
 Drag a box over something with a clear color. Click a spot in it to take its color, or choose one with the color picker. Then press **Save**.
 
 ## What you should see
 
-The page shows the app's latest log lines. In the picture above, the color was taken from one spot of the leaves; the whole area is a little different, but well within the tolerance:
+The page shows the app's latest log lines. We tested it with the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen in front of the camera: no colorful thing at hand? Show it on a phone or tablet. In the picture above, the color was taken from the middle of the lit green lamp; the whole area is a little different, but well within the tolerance:
 
 ```text
-Area #44543e, target #404f3b, difference 5 (tolerance 30): match
-Area #44543e, target #404f3b, difference 5 (tolerance 30): match
+Area #50f751, target #57f057, difference 7 (tolerance 30): match
+Area #50f851, target #57f057, difference 8 (tolerance 30): match
 ```
 
-Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. No colorful thing at hand? Open the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet in front of the camera, take the color of its lit green lamp, then tap **Red**: the green lamp goes dark, and the event goes off. To try it without changing anything in front of the camera, give the app another target color instead:
+Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. We tapped **Red** on the panel, so the green lamp went dark:
+
+```text
+Area #4a7469, target #57f057, difference 124 (tolerance 30): no match
+Event: the color no longer matches
+```
+
+To try it without changing anything in front of the camera, give the app another target color instead:
 
 <!-- tabs:install -->
 ### cam.sh
@@ -93,11 +100,13 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 <!-- /tabs -->
 
 > [!NOTE]
-> The app reads its settings in its frame loop. Right after it starts, the first change can take up to a minute to show; after that, changes show within a few seconds.
+> The app reads its settings in its frame loop. Right after it starts, the first change can take a minute or more to show; after that, changes show within a few seconds. Restart the app to have it read them at once.
+
+With the green lamp lit again:
 
 ```text
-Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match
-Area #6b6b6d, target #ff0000, difference 148 (tolerance 30): no match
+Area #50f850, target #ff0000, difference 248 (tolerance 30): no match
+Area #50f750, target #ff0000, difference 247 (tolerance 30): no match
 Event: the color no longer matches
 ```
 
@@ -124,7 +133,7 @@ The manifest makes it the app's page, with an **Open** button:
 
 The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the smallest size the camera offers from 640x360, as in lesson 1, such as 1920x1080 on an AXIS P1465-LE. The page saves the box in **percent** of the picture, so it's right at any size.
 
-**Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A page may read a picture's pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 5 apart.
+**Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A page may read a picture's pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 7 or 8 apart.
 
 ## How the code works
 

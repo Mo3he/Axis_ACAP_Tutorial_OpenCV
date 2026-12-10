@@ -62,9 +62,11 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 
 Open the settings page (**Apps** -> **OpenCV 4 Change** -> **Open**), drag a box over an area, such as a table or a chair, and press **Save**. Make sure the area looks as it should, and press **This is normal**.
 
-![The settings page, with the area drawn on a test picture](images/page.webp)
+![The settings page: a picture of the Industrial track's control panel from the camera, with the area drawn around its gauge, the event at 20%, the Save and This is normal buttons, and the log saying 0% of the area differs](images/page.webp)
 
 ## What you should see
+
+We tested it with the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen in front of an AXIS P1465-LE, with the area around its gauge, as in the picture above. After **This is normal**:
 
 ```text
 Saved this view as the reference
@@ -72,18 +74,24 @@ Saved this view as the reference
 0% of the area differs from the reference (event at 20%)
 ```
 
-Now put something in the area, take something away, or switch off a lamp that lights it. The Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/), on a phone or tablet, is an easy test: draw the area around its gauge, then tap **Stack light** to take the gauge away. Moving the needle changes only a few percent of the area. We tested it with a laptop screen in the area, which went from white to black. After two seconds:
+Now put something in the area, take something away, or switch off a lamp that lights it. On a phone or tablet, the panel is an easy test. Moving the needle from 5 to 8.5 changed only a little of the area:
 
 ```text
-100% of the area differs from the reference (event at 20%)
-100% of the area differs from the reference (event at 20%)
-Event: the area changed
+2% of the area differs from the reference (event at 20%)
 ```
 
-And when the screen was white again:
+Taking the gauge away (**Stack light** in the panel's controls) changed much more. After two seconds:
 
 ```text
-4% of the area differs from the reference (event at 20%)
+41% of the area differs from the reference (event at 20%)
+Event: the area changed
+41% of the area differs from the reference (event at 20%)
+```
+
+Not 100%: the area also covers some of the gray panel around the gauge, which stayed the same. And with the gauge back:
+
+```text
+0% of the area differs from the reference (event at 20%)
 Event: the area is back to normal
 ```
 
@@ -120,9 +128,9 @@ g_autofree gchar* reference_file =
 g_file_set_contents(path, (const gchar*)reference.data, reference.total(), &error)
 ```
 
-Every app has its own folder on the camera, `localdata`, where it may keep files. The camera keeps it when the app is upgraded, and removes it with the app. The reference is the whole gray picture, 640x360 bytes, saved as it is. So you can move the area later without a new reference.
+Every app has its own folder on the camera, `localdata`, where it may keep files. The camera keeps it when the app is upgraded, and removes it with the app. The reference is the whole gray picture, one byte per pixel, saved as it is: 640x360 bytes on a camera that offers that size, 1920x1080 on the AXIS P1465-LE. So you can move the area later without a new reference.
 
-The file name has the camera view and the frame size in it, such as `reference-1-640x360.gray`: a reference of another view is no use. When you change `Camera`, the app looks for that view's own reference, or takes a new one. `g_file_set_contents()` from GLib writes the whole file in one go, and `g_file_get_contents()` reads it back.
+The file name has the camera view and the frame size in it, such as `reference-1-640x360.gray`: a reference of another view or size is no use. When you change `Camera`, the app looks for that view's own reference, or takes a new one. `g_file_set_contents()` from GLib writes the whole file in one go, and `g_file_get_contents()` reads it back.
 
 ### 3. "Do this once" with a setting
 

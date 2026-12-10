@@ -63,25 +63,28 @@ Point the camera at a gauge. No gauge at hand? Show the Industrial track's [cont
 
 Open the settings page (**Apps** -> **OpenCV 3 Gauge** -> **Open**), click the center, the lowest mark and the highest mark, fill in the values, and press **Save**.
 
-![The settings page: the three points clicked on a gauge, shown on a laptop screen in front of the camera](images/page.webp)
+![The settings page: the three points, Center, Min and Max, clicked on the gauge of the Industrial track's control panel, shown on a screen in front of the camera, with the values 0, 10 and 8, and the log reading 1.93](images/page.webp)
 
 ## What you should see
 
-We tested it with a gauge from 0 to 10 bar, shown on a laptop screen in front of the camera, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, then at 8.5:
+We tested it with the gauge of the control panel, 0 to 10 bar, on a screen in front of an AXIS P1465-LE, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, as in the picture above, then at 8.5:
 
 ```text
-Needle at 19.7% of the scale: value 1.97 (alarm above 8)
-Needle at 19.7% of the scale: value 1.97 (alarm above 8)
-Needle at 85.0% of the scale: value 8.50 (alarm above 8)
-Needle at 85.0% of the scale: value 8.50 (alarm above 8)
+Needle at 19.3% of the scale: value 1.93 (alarm above 8)
+Needle at 19.3% of the scale: value 1.93 (alarm above 8)
+Needle at 85.9% of the scale: value 8.59 (alarm above 8)
 Event: the value is above 8
+Needle at 85.9% of the scale: value 8.59 (alarm above 8)
 ```
 
-At 5 it read 5.09, and at 4.7, in the picture above, 4.79. If no needle is found, the log says so, with how dark the best ray was:
+At 5 it read 5.11. If no needle is found, the log says so, with how dark the best ray was. With the gauge taken off the panel (**Stack light** in its controls):
 
 ```text
-No needle found (best ray 43% dark): check the three points
+No needle found (best ray 0% dark): check the three points
 ```
+
+> [!NOTE]
+> The app reads its settings once a second. Right after it starts, the first change can take a minute or more to reach it; after that, changes show within a few seconds. Restart the app to have it read them at once.
 
 ## How the code works
 
