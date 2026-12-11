@@ -60,7 +60,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 ```
 <!-- /tabs -->
 
-Open the settings page (**Apps** -> **OpenCV 4 Change** -> **Open**), drag a box over an area, such as a table or a chair, and press **Save**. Make sure the area looks as it should, and press **This is normal**.
+Open the settings page (**Apps -> OpenCV 4 Change -> Open**), drag a box over an area, such as a table or a chair, and press **Save**. Make sure the area looks as it should, and press **This is normal**.
 
 ![The settings page: a picture of the Industrial track's control panel from the camera, with the area drawn around its gauge, the event at 20%, the Save and This is normal buttons, and the log saying 0% of the area differs](images/page.webp)
 
@@ -137,7 +137,7 @@ The file name has the camera view and the frame size in it, such as `reference-1
 ```cpp
 if (config.new_reference || !have_reference) {
     now.copyTo(reference);
-    save_reference(reference);
+    save_reference(reference_file, reference);
     if (config.new_reference) {
         save_setting(params, "NewReference", "no", NULL);
     }
@@ -162,7 +162,7 @@ That's the limit of comparing pixels with a fixed reference. It works well indoo
 
 ## Build it with AI
 
-An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.
+An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the *Change it* exercise below yourself first, then with the assistant, and compare.
 
 **Understand it.** In **Ask** mode:
 

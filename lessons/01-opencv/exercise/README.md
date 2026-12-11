@@ -10,7 +10,7 @@ This is the lesson's app with 6 pieces taken out. Fill in each TODO, then build 
 
    </details>
 
-2. `app/main.cpp`: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.
+2. `app/main.cpp`: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. In both, each row is pitch bytes long.
 
    <details><summary>Hint</summary>
 

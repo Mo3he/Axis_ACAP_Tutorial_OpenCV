@@ -167,7 +167,7 @@ The camera's calls come through GLib's main loop, so the frame loop lets GLib do
 ax_parameter_set(params, "FrameSize", frame_size, TRUE, NULL);
 ...
 if (!config.have_color) {
-    save_setting(params, "Color", seen_hex, &perror);
+    if (!save_setting(params, "Color", seen_hex, &perror)) {
 ```
 
 An app can change its own settings with `ax_parameter_set`, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when `Color` is empty, for example when you set it with `cam.sh set ocv_color Color ""`, it takes the area's current color as the target, and saves it. `save_setting()` also puts the new color in `settings_now` straight away, so the next frame uses it.
@@ -272,11 +272,11 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color/exercise
 
 <!-- /exercise-steps -->
 
-With the TODOs open, the exercise builds, with warnings such as `'on_setting' defined but not used`. The app runs, and every second logs `Area #000000, target #000000, difference 0 (tolerance 30): match`: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page's changes don't reach the app. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
+With the TODOs open, the exercise builds, with warnings, such as a warning that `on_setting` is defined but not used. The app runs, and every second logs `Area #000000, target #000000, difference 0 (tolerance 30): match`: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page's changes don't reach the app. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
 
 ## Build it with AI
 
-An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.
+An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the *Change it* exercise below yourself first, then with the assistant, and compare.
 
 **Understand it.** In **Ask** mode:
 

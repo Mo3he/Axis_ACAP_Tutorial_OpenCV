@@ -61,7 +61,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 
 Point the camera at a gauge. No gauge at hand? Show the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet: its gauge reads 0 to 10 bar, and its controls move the needle. Or search for a picture of a pressure gauge, or draw one. A plain gauge with a dark needle on a light dial works best, and it should fill at least a third of the picture's height. If it's small in the picture, make a **view area** around it in the camera (**Video -> View areas**), and set `Camera` to that view area's number, such as `2`: the app and the page then use the zoomed-in view.
 
-Open the settings page (**Apps** -> **OpenCV 3 Gauge** -> **Open**), click the center, the lowest mark and the highest mark, fill in the values, and press **Save**.
+Open the settings page (**Apps -> OpenCV 3 Gauge -> Open**), click the center, the lowest mark and the highest mark, fill in the values, and press **Save**.
 
 ![The settings page: the three points, Center, Min and Max, clicked on the gauge of the Industrial track's control panel, shown on a screen in front of the camera, with the values 0, 10 and 8, and the log reading 1.93](images/page.webp)
 
@@ -126,13 +126,14 @@ The ray runs from a quarter of the radius to about two thirds: outside the hub i
 ### 4. From an angle to a value
 
 ```cpp
-double fraction = (first_best + last_best) / 2 / sweep;
+return CLAMP((first_best + last_best) / 2 / sweep, 0.0, 1.0);
+...
 value = config.min_value + fraction * (config.max_value - config.min_value);
 ```
 
 A thick needle gives several best rays side by side; the app takes the middle one. Its angle, as part of the whole scale, is the fraction: 0 at the lowest mark, 1 at the highest. On a gauge from 0 to 10 bar, a fraction of 0.47 is 4.7 bar.
 
-`atan2` gives the angles. In a picture, y grows downwards, so the angles grow **clockwise**, unlike in school maths.
+`atan2` gives the angles. In a picture, y grows downward, so the angles grow **clockwise**, unlike in school math.
 
 ### How we tested it
 
@@ -148,7 +149,7 @@ A real gauge isn't always at hand, so we tested `read_gauge()` on drawn gauges t
 
 ## Build it with AI
 
-An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.
+An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the *Change it* exercise below yourself first, then with the assistant, and compare.
 
 **Understand it.** In **Ask** mode:
 

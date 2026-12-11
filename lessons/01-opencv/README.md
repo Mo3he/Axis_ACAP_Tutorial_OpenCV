@@ -145,11 +145,11 @@ RUN src="/opt/build/opencv-${OPENCV_VERSION}" && \
 
 OpenCV is free to use under the Apache 2.0 license, which must go along with it, with OpenCV's copyright lines. OpenCV also built a small compression library, zlib, into the app, which has its own license.
 
-The camera shows one license per app: the package's `LICENSE` file, under **Apps** -> the app -> **About**. So the build adds a "third-party software" part to it, after your own license: what's included, where its source is, and the full license texts, read from the source that was built. Your `app/LICENSE` stays as it is. Do the same for every library or model you put in a package.
+The camera shows one license per app: the package's `LICENSE` file, under **Apps -> (app) -> About**. So the build adds a "third-party software" part to it, after your own license: what's included, where its source is, and the full license texts, read from the source that was built. Your `app/LICENSE` stays as it is. Do the same for every library or model you put in a package.
 
 ## How the code works
 
-Open [`app/main.cpp`](app/main.cpp). Getting frames from VDO is the same as in C. Three C++ things are new:
+Open [`app/main.cpp`](app/main.cpp). Getting frames from VDO is the same as in C. Four C++ things are new:
 
 - OpenCV's names start with `cv::`, such as `cv::Mat` and `cv::mean`.
 - **Images free themselves.** A `cv::Mat` releases its memory when it goes out of scope, at the closing `}` of its block. There's no `free()` to forget.
@@ -226,7 +226,7 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
 
    </details>
 
-2. `app/main.cpp`: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.
+2. `app/main.cpp`: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. In both, each row is pitch bytes long.
 
    <details><summary>Hint</summary>
 
@@ -268,11 +268,11 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
 
 <!-- /exercise-steps -->
 
-TODO 1 is in the Makefile: until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads `brightness 0 center #000000 (R 0 G 0 B 0) edges 0.0%`: until TODOs 2 and 3, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
+TODO 1 is in the Makefile: until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads brightness 0, center #000000 and edges 0.0%: until TODOs 2 and 3, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
 
 ## Build it with AI
 
-An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Do the exercise yourself first, then try it with the assistant and compare.
+An AI assistant can explain this app, change it, and help when something breaks. [Foundations lesson 6](https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/) sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the *Change it* exercise below yourself first, then with the assistant, and compare.
 
 **Understand it.** In **Ask** mode:
 

@@ -145,8 +145,8 @@ int main() {
             //      UV  half as wide and high, two bytes (U, V) per 2x2 pixels
             // TODO 2: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one
             //    byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel
-            //    (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes
-            //    long.
+            //    (CV_8UC2), starting pitch * height bytes into data. In both, each row is pitch
+            //    bytes long.
             cv::Mat gray, uv;
 
             // 3. Turn the two planes into a color image. OpenCV keeps colors

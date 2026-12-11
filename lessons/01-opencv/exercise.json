@@ -11,7 +11,7 @@
       "file": "app/main.cpp",
       "cut": "            cv::Mat gray(height, width, CV_8UC1, data, pitch);\n            cv::Mat uv(height / 2, width / 2, CV_8UC2, data + (size_t)pitch * height, pitch);\n",
       "keep": "            cv::Mat gray, uv;\n",
-      "todo": "Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. Both rows are pitch bytes long.",
+      "todo": "Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. In both, each row is pitch bytes long.",
       "hint": "cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height."
     },
     {
