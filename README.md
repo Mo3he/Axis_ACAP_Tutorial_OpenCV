@@ -6,7 +6,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor%20My%20Work-EA4AAA?style=flat&logo=github&logoColor=white)](https://github.com/sponsors/Mo3he)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mo3he)
 
-Hands-on tutorials for computer vision without AI on Axis cameras with [ACAP](https://developer.axis.com/acap/) and [OpenCV](https://opencv.org/): check a color, read a dial gauge, and notice when an area changes. Every lesson is a small app, with a settings page where you pick what to watch on the camera's picture.
+Hands-on tutorials for computer vision without AI on Axis devices with video, using [ACAP](https://developer.axis.com/acap/) and [OpenCV](https://opencv.org/): check a color, read a dial gauge, and notice when an area changes. Every lesson is a small app, with a settings page where you pick what to watch on the camera's picture.
 
 **[Read the tutorials](https://axis.mohome.net/Axis_ACAP_Tutorial_OpenCV/)**
 
@@ -31,7 +31,7 @@ This is the OpenCV track of the [ACAP tutorials](https://github.com/Mo3he/Axis_A
 | | |
 | --- | --- |
 | AXIS OS | 11.11 up to 13. AXIS OS 13 needs [Developer Mode](https://axis.mohome.net/Axis_ACAP_Tutorials/00-setup/) for apps you build yourself. |
-| Cameras | Any Axis camera with video. |
+| Devices | Any Axis device with video. |
 | Architectures | `aarch64` (default) and `armv7hf` (`ARCH=armv7hf ./build.sh`). Every release includes `armv7hf` packages, but every camera in "Tested on" is `aarch64`. |
 | Tested on | AXIS P3288-LV (ARTPEC-9) with AXIS OS 12.11, AXIS P3265-LVE (ARTPEC-8) with AXIS OS 12.11, and AXIS P1465-LE (ARTPEC-8) with AXIS OS 11.11 |
 | Your computer | Windows 10/11 (WSL 2), Linux, macOS (Intel and Apple silicon), with Docker or Podman |

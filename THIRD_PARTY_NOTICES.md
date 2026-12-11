@@ -28,4 +28,4 @@ Downloaded by each lesson's `Dockerfile` at a pinned version, checked against it
 
 ## References
 
-The lesson code was written for this tutorial. The OpenCV build follows the [ACAP Native SDK examples](https://github.com/AxisCommunications/acap-native-sdk-examples) (Apache-2.0). The gauge reader in lesson 3 finds the needle with its own ray search; the idea of reading gauges on Axis cameras with OpenCV comes from Axis's [opc-ua-gaugereader-acap](https://github.com/AxisCommunications/opc-ua-gaugereader-acap) (Apache-2.0), which uses contours instead.
+The lesson code was written for this tutorial. The OpenCV build follows the [ACAP Native SDK examples](https://github.com/AxisCommunications/acap-native-sdk-examples) (Apache-2.0). The gauge reader in lesson 3 finds the needle with its own ray search; the idea of reading gauges on Axis devices with video using OpenCV comes from Axis's [opc-ua-gaugereader-acap](https://github.com/AxisCommunications/opc-ua-gaugereader-acap) (Apache-2.0), which uses contours instead.
