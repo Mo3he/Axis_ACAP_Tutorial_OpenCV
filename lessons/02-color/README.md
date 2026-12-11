@@ -88,14 +88,14 @@ To try it without changing anything in front of the camera, give the app another
 ### cam.sh
 
 ```sh
-cam.sh set ocv_color Color "#ff0000"
+cam.sh set ocv_color Color '#ff0000'
 ```
 
 ### curl
 
 ```sh
 curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?action=update" \
-  --data-urlencode "root.ocv_color.Color=#ff0000"
+  --data-urlencode 'root.ocv_color.Color=#ff0000'
 ```
 <!-- /tabs -->
 

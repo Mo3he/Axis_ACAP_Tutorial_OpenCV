@@ -4,7 +4,7 @@ ARG ARCH=aarch64
 ARG SDK_VERSION=12.10.0
 ARG UBUNTU_VERSION=24.04
 
-FROM docker.io/axisecp/acap-native-sdk:${SDK_VERSION}-${ARCH}-ubuntu${UBUNTU_VERSION}
+FROM docker.io/axisecp/acap-native-sdk:$SDK_VERSION-$ARCH-ubuntu$UBUNTU_VERSION
 ARG ARCH
 
 # 1. The SDK has no OpenCV, so build it: a fixed version, checked against its
@@ -18,8 +18,8 @@ RUN apt-get update && \
 ARG OPENCV_VERSION=4.11.0
 ARG OPENCV_SHA256=9a7c11f924eff5f8d8070e297b322ee68b9227e003fd600d4b8122198091665f
 WORKDIR /opt/build
-RUN curl -fsSL -o opencv.tar.gz "https://github.com/opencv/opencv/archive/${OPENCV_VERSION}.tar.gz" && \
-    echo "${OPENCV_SHA256}  opencv.tar.gz" | sha256sum -c - && \
+RUN curl -fsSL -o opencv.tar.gz "https://github.com/opencv/opencv/archive/$OPENCV_VERSION.tar.gz" && \
+    echo "$OPENCV_SHA256  opencv.tar.gz" | sha256sum -c - && \
     tar -xzf opencv.tar.gz && \
     rm opencv.tar.gz
 RUN . /opt/axis/acapsdk/environment-setup* && \
@@ -28,8 +28,8 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
     else \
         toolchain=aarch64-gnu.toolchain.cmake; \
     fi && \
-    cmake -S "opencv-${OPENCV_VERSION}" -B opencv-build \
-        -D CMAKE_TOOLCHAIN_FILE="$PWD/opencv-${OPENCV_VERSION}/platforms/linux/$toolchain" \
+    cmake -S "opencv-$OPENCV_VERSION" -B opencv-build \
+        -D CMAKE_TOOLCHAIN_FILE="$PWD/opencv-$OPENCV_VERSION/platforms/linux/$toolchain" \
         -D CMAKE_C_COMPILER="${CC%-gcc*}-gcc" -D CMAKE_C_FLAGS="${CC#*-gcc}" \
         -D CMAKE_CXX_COMPILER="${CXX%-g++*}-g++" -D CMAKE_CXX_FLAGS="${CXX#*-g++}" \
         -D CMAKE_INSTALL_PREFIX="$SDKTARGETSYSROOT/usr" -D CMAKE_BUILD_TYPE=Release \
@@ -47,7 +47,7 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
 #    it bundles, are added to it, after the app's own license.
 WORKDIR /opt/app
 COPY app/ ./
-RUN src="/opt/build/opencv-${OPENCV_VERSION}" && \
+RUN src="/opt/build/opencv-$OPENCV_VERSION" && \
     { cat LICENSE; \
       printf '\n\n==== Third-party software in this package ====\n\n'; \
       printf 'OpenCV %s, modules core and imgproc, linked into the app.\n' "$OPENCV_VERSION"; \

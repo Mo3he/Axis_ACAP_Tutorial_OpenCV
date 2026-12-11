@@ -82,7 +82,7 @@ event_declared() {
 		grep -q "<$1"
 }
 
-set_param() { api "/axis-cgi/param.cgi?action=update" --get --data-urlencode "root.$1.$2=$3" >/dev/null; }
+set_param() { api '/axis-cgi/param.cgi?action=update' --get --data-urlencode "root.$1.$2=$3" >/dev/null; }
 # True when setting $2 of app $1 is $3, after giving the app a moment.
 param_is() {
 	sleep 3
@@ -114,41 +114,41 @@ for spec in "${CAMS[@]}"; do
 		# A copy with other vendor details can't be upgraded in place.
 		cam remove "$app" >/dev/null 2>&1
 		mark_log "$app"
-		check "installs" sh -c "'$(dirname "$0")/cam.sh' install '$eap' | grep -q ': OK'"
-		check "starts" sh -c "'$(dirname "$0")/cam.sh' start '$app' | grep -q ': OK'"
+		check installs sh -c "'$(dirname "$0")/cam.sh' install '$eap' | grep -q ': OK'"
+		check starts sh -c "'$(dirname "$0")/cam.sh' start '$app' | grep -q ': OK'"
 		case "$app" in
 		ocv_hello)
-			check "measures frames with OpenCV" log_has ocv_hello "brightness .* center #"
+			check 'measures frames with OpenCV' log_has ocv_hello 'brightness .* center #'
 			;;
 		ocv_color)
-			check "learns the color" log_has ocv_color "Learned the target color"
-			check "matches it" log_has ocv_color "Event: the color matches"
+			check 'learns the color' log_has ocv_color 'Learned the target color'
+			check 'matches it' log_has ocv_color 'Event: the color matches'
 			mark_log ocv_color
-			set_param ocv_color Color "#ff00ff"
+			set_param ocv_color Color '#ff00ff'
 			set_param ocv_color Tolerance 1
-			check "notices another color" log_has ocv_color "Event: the color no longer matches"
+			check 'notices another color' log_has ocv_color 'Event: the color no longer matches'
 			set_param ocv_color Tolerance 30
-			set_param ocv_color Color ""
-			check "declares its event" event_declared ocv_color
-			check "serves its settings page" page_served ocv_color
+			set_param ocv_color Color ''
+			check 'declares its event' event_declared ocv_color
+			check 'serves its settings page' page_served ocv_color
 			;;
 		ocv_gauge)
-			check "looks for the needle" log_has ocv_gauge "Needle at\|No needle found"
-			check "declares its event" event_declared ocv_gauge
-			check "serves its settings page" page_served ocv_gauge
+			check 'looks for the needle' log_has ocv_gauge 'Needle at\|No needle found'
+			check 'declares its event' event_declared ocv_gauge
+			check 'serves its settings page' page_served ocv_gauge
 			;;
 		ocv_change)
-			check "compares with a reference" log_has ocv_change "of the area differs from the reference"
+			check 'compares with a reference' log_has ocv_change 'of the area differs from the reference'
 			mark_log ocv_change
 			set_param ocv_change NewReference yes
-			check "takes a new reference" log_has ocv_change "Saved this view as the reference"
-			check "sets NewReference back" param_is ocv_change NewReference no
+			check 'takes a new reference' log_has ocv_change 'Saved this view as the reference'
+			check 'sets NewReference back' param_is ocv_change NewReference no
 			cam stop ocv_change >/dev/null 2>&1
 			mark_log ocv_change
 			cam start ocv_change >/dev/null 2>&1
-			check "loads it after a restart" log_has ocv_change "Loaded the reference"
-			check "declares its event" event_declared ocv_change
-			check "serves its settings page" page_served ocv_change
+			check 'loads it after a restart' log_has ocv_change 'Loaded the reference'
+			check 'declares its event' event_declared ocv_change
+			check 'serves its settings page' page_served ocv_change
 			;;
 		esac
 		cam stop "$app" >/dev/null 2>&1
