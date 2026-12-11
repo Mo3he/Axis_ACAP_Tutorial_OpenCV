@@ -39,7 +39,7 @@ Each README follows the same sections, in this order: *What you'll learn*, *The 
 
 - `appName` is `ocv_<name>` in this repository; `friendlyName` uses letters, digits, spaces, `-` and `_` only (a colon breaks the package file name).
 - Manifest schema `2.0.0`, non-root (no `user` field), `compatibleOsVersions` from `12.10.68` to `13`.
-- Placeholder vendor details (`"vendor": "Your name"`, `"vendorId": "0000000000"`, `"vendorUrl": "https://example.com"`). `build.sh` replaces them from `VENDOR` and `VENDOR_ID`.
+- Placeholder vendor details (`"vendor": "Your name"`, `"vendorId": "0000000000"`, `"vendorUrl": "https://example.com"`). `build.sh` replaces them from `VENDOR` and `VENDOR_ID`; the CI build takes those from the repository variables `ACAP_VENDOR` and `ACAP_VENDOR_ID`, so its release drafts can be signed.
 - Apps never listen on a network interface. Settings pages use the camera's own APIs (`image.cgi`, `param.cgi`, `systemlog.cgi`), not a server in the app.
 - Compile with `-Wall -Wextra -Werror`, and log every failure with the reason.
 - The apps are C-like C++: GLib and the ACAP APIs as in C, OpenCV's `cv::` types, no classes of their own and no exceptions.
