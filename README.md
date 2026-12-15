@@ -32,9 +32,10 @@ This is the OpenCV track of the [ACAP tutorials](https://github.com/Mo3he/Axis_A
 | --- | --- |
 | AXIS OS | 11.11 up to 13. AXIS OS 13 needs [Developer Mode](https://axis.mohome.net/Axis_ACAP_Tutorials/00-setup/) for apps you build yourself. |
 | Devices | Any Axis device with video. |
-| Architectures | `aarch64` (default) and `armv7hf` (`ARCH=armv7hf ./build.sh`). Every release includes `armv7hf` packages, but they are not tested on a camera. |
-| Tested on | AXIS OS 11.11 and 12.11 |
+| Architectures | `aarch64` (default) and `armv7hf` (`ARCH=armv7hf ./build.sh`). |
 | Your computer | Windows 10/11 (WSL 2), Linux, macOS (Intel and Apple silicon), with Docker or Podman |
+
+Tested on AXIS OS 11.11, 12.11 and 13.
 
 ## Installation
 
