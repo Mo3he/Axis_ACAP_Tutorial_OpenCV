@@ -11,7 +11,7 @@ code: yes
 ## What you'll learn
 
 - How to measure the **average color** of an area, and compare colors
-- A **settings page** that shows the camera's picture, where you drag a box, using only the camera's own APIs
+- How to build a **settings page** that shows the camera's picture, where you drag a box, using only the camera's own APIs
 - How a page can read a **color from the picture**, and how an app **saves a setting itself**
 - How to keep an event **steady**, so it doesn't flicker on and off
 
@@ -23,10 +23,10 @@ The app has a settings page with a picture from the camera. You drag a box over 
 
 | Setting | What it is |
 | --- | --- |
-| `Area` | The area: left, top, width and height, in percent of the picture |
+| `Area` | The area: left, top, width and height, in percent of the picture (default 40,40,20,20) |
 | `Color` | The target color, such as `#404f3b`. Empty means: take the area's color now. |
-| `Tolerance` | How far red, green and blue may each be from the target, 1 to 255 |
-| `Camera` | Which view to look at: `1`, or a view area such as `2` |
+| `Tolerance` | How far red, green and blue may each be from the target, 1 to 255 (default 30) |
+| `Camera` | Which view to look at: `1`, or a view area such as `2` (default `1`) |
 | `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
 
 ![On the settings page you drag a box and pick a color; it shows a picture from the camera's image.cgi. 1, the page saves the Area, Color and Tolerance settings in the camera. 2, the app, ocv_color, reads them, and gets frames from the video through VDO. Once a second it compares the area's average color with the target. 3, while it matches, for at least two seconds, the Color matches event is on. 4, a camera rule can act on it: record or send a notification.](images/how-it-works.webp)
@@ -44,7 +44,10 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
 cam.sh install build/OpenCV_2_Color_1_0_3_aarch64.eap
 cam.sh start ocv_color
+cam.sh logs ocv_color
 ```
+
+The last command prints the app's log. The settings page shows the latest log lines too.
 
 ### curl
 
@@ -68,14 +71,14 @@ Drag a box over something with a clear color. Click a spot in it to take its col
 
 ## What you should see
 
-The page shows the app's latest log lines. We tested it with the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen in front of the camera: no colorful thing at hand? Show it on a phone or tablet. In the picture above, the color was taken from the middle of the lit green lamp; the whole area is a little different, but well within the tolerance:
+The page shows the app's latest log lines. On our camera, we showed it the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen. No colorful thing at hand? Show it on a phone or tablet. In the picture above, the color was taken from the middle of the lit green lamp; the whole area is a little different, but well within the tolerance:
 
 ```text
 Area #50f751, target #57f057, difference 7 (tolerance 30): match
 Area #50f851, target #57f057, difference 8 (tolerance 30): match
 ```
 
-Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. We tapped **Red** on the panel, so the green lamp went dark:
+Now put something of another color in the area, or switch the light off, and after two seconds the event goes off. If you tap **Red** on the panel, the green lamp goes dark:
 
 ```text
 Area #4a7469, target #57f057, difference 124 (tolerance 30): no match
@@ -90,6 +93,8 @@ To try it without changing anything in front of the camera, give the app another
 ```sh
 cam.sh set ocv_color Color '#ff0000'
 ```
+
+`cam.sh set` sets one setting of the app, here `Color`.
 
 ### curl
 
@@ -128,9 +133,9 @@ The manifest makes it the app's page, with an **Open** button:
 "settingPage": "index.html",
 ```
 
-The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the smallest size the camera offers from 640x360, as in lesson 1, such as 1920x1080 on an AXIS P1465-LE. The page saves the box in **percent** of the picture, so it's right at any size.
+The page asks for the same view (`Camera`) and size (`FrameSize`) as the app's frames, so a box on the page covers the same part of the picture the app looks at. The app saves `FrameSize` when it starts: the smallest size the camera offers from 640x360, as in lesson 1, such as 1920x1080 on some cameras. The page saves the box in **percent** of the picture, so it's right at any size.
 
-**Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A page may read a picture's pixels only when it comes from the same place as the page; here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 7 or 8 apart.
+**Taking a color.** When you click without dragging, the page draws the picture on a hidden canvas, and averages the pixels around the spot with `getImageData`. A **canvas** is a drawing area in a web page that code can read pixel by pixel. A page may read a picture's pixels only when the picture comes from the same place as the page (the same **origin**: the same address and port); here both come from the camera. The picture is a JPEG made by the camera from the same frames, so its colors are very close to what the app sees: in the example above, 7 or 8 apart.
 
 ## How the code works
 
@@ -145,7 +150,7 @@ cv::cvtColorTwoPlane(gray(a), uv(cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.heigh
 cv::Scalar seen = cv::mean(area_bgr);
 ```
 
-Only the area is turned into color, not the whole picture. Its UV part is the same rectangle at half the size. `& ~1` makes the numbers even, because each U, V pair covers 2x2 pixels.
+Only the area is turned into color, not the whole picture. Its UV part is the same rectangle at half the size. `& ~1` clears the last bit, so a number is rounded down to an even number, because each U, V pair covers 2x2 pixels.
 
 ### 2. Settings arrive when they change
 
@@ -157,7 +162,7 @@ for (const char* name : {"Camera", "Area", "Color", "Tolerance"}) {
 
 `watch_setting()` reads a setting once, at the start, and asks the camera to call `on_setting()` whenever it changes. `on_setting()` keeps the newest values in `settings_now`, and the frame loop reads them from there with `get_setting()`, which costs nothing.
 
-Why not ask the camera each second with `ax_parameter_get`? We tried: right after the settings page saved several settings at once, the camera took a whole minute to answer, and the app looked at no frames meanwhile. With the callback, a change shows within a second. Axis's [axparameter example](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/axparameter) works the same way.
+Asking the camera each second with `ax_parameter_get` can stall the app for a long time when many settings change at once, and the app looks at no frames meanwhile. With the callback, a change shows within a second. Axis's [axparameter example](https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/axparameter) works the same way.
 
 The camera's calls come through GLib's main loop, so the frame loop lets GLib do its work after each frame: see part 6.
 

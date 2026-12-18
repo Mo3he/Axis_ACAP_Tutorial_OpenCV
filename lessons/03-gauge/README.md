@@ -10,10 +10,9 @@ code: yes
 
 ## What you'll learn
 
-- How to find a **needle** in a picture: thresholds, and a ray search
+- What a **ray search** is, and how to find a **needle** in a picture with thresholds and rays
 - How to turn an **angle** into a value on a scale, such as 4.7 bar
 - Why comparing a pixel with its **surroundings** works better than a fixed level
-- How to test vision code with **drawn pictures**, without a camera
 
 ## The idea
 
@@ -23,10 +22,10 @@ On the settings page you click three points on the gauge: its **center**, the **
 
 | Setting | What it is |
 | --- | --- |
-| `Center`, `Min`, `Max` | The three points, as x,y in percent of the picture |
-| `Clockwise` | `yes` if the needle goes clockwise from the lowest to the highest mark |
-| `MinValue`, `MaxValue` | The values at the lowest and highest marks |
-| `AlarmAbove` | The event is on while the value is above this |
+| `Center`, `Min`, `Max` | The three points, as x,y in percent of the picture (defaults 50,50, 35,70 and 65,70) |
+| `Clockwise` | `yes` if the needle goes clockwise from the lowest to the highest mark (default `yes`) |
+| `MinValue`, `MaxValue` | The values at the lowest and highest marks (defaults 0 and 100) |
+| `AlarmAbove` | The event is on while the value is above this (default 80) |
 | `Camera` | Which view to look at: `1`, or a view area such as `2` |
 | `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
 
@@ -43,7 +42,10 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
 cam.sh install build/OpenCV_3_Gauge_1_0_3_aarch64.eap
 cam.sh start ocv_gauge
+cam.sh logs ocv_gauge
 ```
+
+The last command prints the app's log. The settings page shows the latest log lines too.
 
 ### curl
 
@@ -121,7 +123,7 @@ for (double t = -10; t <= sweep + 10; t += 0.5) {
 
 The app walks from the lowest mark to the highest, half a degree at a time. For each angle, it looks at 30 points on a **ray** from the center, and counts how many are dark. The needle is the ray that is dark nearly all the way.
 
-The ray runs from a quarter of the radius to about two thirds: outside the hub in the middle, which is dark in every direction, and inside the marks and numbers at the edge. If even the best ray is less than 70% dark, the app says it found no needle, instead of guessing.
+The ray runs from a quarter of the radius to 65% of the radius: outside the hub in the middle, which is dark in every direction, and inside the marks and numbers at the edge. If even the best ray is less than 70% dark, the app says it found no needle, instead of guessing.
 
 ### 4. From an angle to a value
 
@@ -179,7 +181,7 @@ The app says "No needle found" although the gauge is in view:
 <details>
 <summary><code>No needle found (best ray 40% dark)</code></summary>
 
-Check the three points on the settings page: the center must be the needle's pivot. The gauge should fill at least a third of the picture's height; zoom in, or move the camera closer. A light needle on a dark dial isn't found: see *Try it yourself*.
+Check the three points on the settings page, and that `Clockwise` matches the way the needle turns: the center must be the needle's pivot. The gauge should fill at least a third of the picture's height; zoom in, or move the camera closer. A light needle on a dark dial isn't found: see *Try it yourself*.
 
 </details>
 

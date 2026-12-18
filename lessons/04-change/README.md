@@ -13,7 +13,7 @@ code: yes
 - How to compare a picture with a **reference**: the difference, a threshold, and a count
 - How an app **keeps a file** on the camera, in its own folder
 - How a page can tell an app to do something once, with a setting
-- Why **light** is the hardest part of simple vision
+- What makes **light** the hardest part of simple vision
 
 ## The idea
 
@@ -44,7 +44,10 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/04-change
 ./build.sh
 cam.sh install build/OpenCV_4_Change_1_0_3_aarch64.eap
 cam.sh start ocv_change
+cam.sh logs ocv_change
 ```
+
+The last command prints the app's log. The settings page shows the latest log lines too.
 
 ### curl
 
@@ -74,7 +77,7 @@ Saved this view as the reference
 0% of the area differs from the reference (event at 20%)
 ```
 
-Now put something in the area, take something away, or switch off a lamp that lights it. On a phone or tablet, the panel is an easy test. Moving the needle from 5 to 8.5 changed only a little of the area:
+Now put something in the area, take something away, or switch off a lamp that lights it. If you show the panel on a phone or tablet, you can move the needle from 5 to 8.5 and see only a little of the area change:
 
 ```text
 2% of the area differs from the reference (event at 20%)
@@ -95,7 +98,7 @@ Not 100%: the area also covers some of the gray panel around the gauge, which st
 Event: the area is back to normal
 ```
 
-Restart the app: it says `Loaded the reference`, and carries on with the same reference.
+Restart the app (`cam.sh stop ocv_change`, then `cam.sh start ocv_change`): it says `Loaded the reference`, and carries on with the same reference.
 
 ## How the code works
 
@@ -115,7 +118,7 @@ Three steps, each one OpenCV call:
 
 1. **`absdiff`**: for each pixel, how much brighter or darker it is than in the reference.
 2. **`threshold`**: white where that's more than `PIXEL_DIFFERENCE` (30 of 255), black elsewhere. Small differences, from camera noise, don't count.
-3. **`countNonZero`**: how many pixels are white, as a percentage of the area.
+3. **`countNonZero`**: how many pixels are white, as a percentage of the area (`area()` is the number of pixels in the rectangle).
 
 Both pictures are blurred first, so single noisy pixels don't count either.
 
@@ -128,7 +131,7 @@ g_autofree gchar* reference_file =
 g_file_set_contents(path, (const gchar*)reference.data, reference.total(), &error)
 ```
 
-Every app has its own folder on the camera, `localdata`, where it may keep files. The camera keeps it when the app is upgraded, and removes it with the app. The reference is the whole gray picture, one byte per pixel, saved as it is: 640x360 bytes on a camera that offers that size, 1920x1080 on the AXIS P1465-LE. So you can move the area later without a new reference.
+Every app has its own folder on the camera, `localdata`, where it may keep files. The camera keeps it when the app is upgraded, and removes it with the app. The reference is the whole gray picture, one byte per pixel, saved as it is: 640x360 bytes on a camera that offers that size, 1920x1080 on some cameras. So you can move the area later without a new reference.
 
 The file name has the camera view and the frame size in it, such as `reference-1-640x360.gray`: a reference of another view or size is no use. When you change `Camera`, the app looks for that view's own reference, or takes a new one. `g_file_set_contents()` from GLib writes the whole file in one go, and `g_file_get_contents()` reads it back.
 

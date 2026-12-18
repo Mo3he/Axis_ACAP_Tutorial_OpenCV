@@ -12,8 +12,8 @@ code: yes
 
 - How to build **OpenCV** for the camera, and link it into your app
 - How to hand a video frame to OpenCV **without copying** it
-- The first OpenCV tools: color conversion, averages and edges
-- The little **C++** you need to use OpenCV
+- What the first OpenCV tools are: color conversion, averages and edges
+- What **C++** you need to use OpenCV
 
 ## The idea
 
@@ -33,7 +33,7 @@ The SDK doesn't include OpenCV, so this lesson builds it. Then the app reads sma
 
 This track builds on the [ACAP Foundations](https://axis.mohome.net/Axis_ACAP_Tutorials/): do lessons 0 to 3 there first. They set up Docker or Podman, `camera.env` and `cam.sh`, and teach settings and events. The frames come from VDO, the camera's video API; [computer vision lesson 1](https://axis.mohome.net/Axis_ACAP_Tutorial_CV/01-frames/) explains VDO in detail, but you don't need it for this track.
 
-Open a terminal and load your camera settings, so `cam.sh` works:
+Open a terminal and load your camera settings, so `cam.sh` works. This is the `camera.env` you made in Foundations lesson 0; change the path if you keep it somewhere else:
 
 ```sh
 . ~/acap/Axis_ACAP_Tutorials/camera.env
@@ -53,6 +53,8 @@ cam.sh install build/OpenCV_1_Hello_1_0_3_aarch64.eap
 cam.sh start ocv_hello
 cam.sh follow ocv_hello
 ```
+
+`cam.sh follow` keeps printing new log lines until you press Ctrl+C.
 
 ### curl
 
@@ -83,11 +85,11 @@ ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 1
 ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 16.3%   [8.2 ms]
 ```
 
-Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds on ARTPEC-8 and ARTPEC-9. The app asks for the smallest frame size the camera offers from 640x360, in 16:9: on the test camera, 640x360 itself. An AXIS P1465-LE on AXIS OS 11.11 offers nothing smaller than 1920x1080, and there the three measurements took about 45 ms.
+Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds. The app asks for the smallest frame size the camera offers from 640x360, in 16:9: on our camera, 640x360 itself. Some cameras offer nothing smaller than 1920x1080, and there the measurements take longer, about 45 ms.
 
 ## How the build works: adding OpenCV
 
-Open the [`Dockerfile`](Dockerfile). Like [IoT lesson 2](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/02-mqtt-client/), it has two parts: the library, then the app as usual. If you've done that lesson, this will look familiar.
+Open the [`Dockerfile`](Dockerfile). Like [IoT lesson 2](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/02-mqtt-client/), it has two parts: the library, then the app as usual. If you've done that lesson, this will look familiar. The snippets below are shortened: `...` marks lines left out.
 
 ### 1. Get the source, and check it
 
@@ -112,6 +114,8 @@ cmake -S "opencv-$OPENCV_VERSION" -B opencv-build \
     -D BUILD_LIST=core,imgproc -D BUILD_SHARED_LIBS=OFF -D OPENCV_GENERATE_PKGCONFIG=ON \
     ...
 ```
+
+You don't need to change this. Read it to see what the build does.
 
 - The SDK's compiler builds OpenCV for the camera's processor (**cross-compiling**), and the **toolchain file**, which comes with OpenCV, tells it which processor: `aarch64` or `armv7hf`.
 - `BUILD_LIST=core,imgproc` builds only the two parts the lessons use: the image type and image processing. All of OpenCV takes much longer to build and is much bigger.
@@ -154,7 +158,7 @@ Open [`app/main.cpp`](app/main.cpp). Getting frames from VDO is the same as in C
 - OpenCV's names start with `cv::`, such as `cv::Mat` and `cv::mean`.
 - **Images free themselves.** A `cv::Mat` releases its memory when it goes out of scope, at the closing `}` of its block. There's no `free()` to forget.
 - `cv::Scalar` holds up to four numbers, such as the blue, green and red of a color.
-- C++ has its own `bool`, with `true` and `false`. The lessons use it, and `int` and `double`, like OpenCV does. They use GLib's types, such as `gchar` and `gboolean`, only where a GLib or ACAP function asks for them. The two booleans aren't the same: `gboolean` is a whole `int`, and C++'s `bool` a single byte. So where axevent wants a pointer to a `gboolean`, in lesson 2, the app gives it one.
+- C++ has its own `bool`, with `true` and `false`. The lessons use it, and `int` and `double`, like OpenCV does. They use GLib's types, such as `gchar` and `gboolean`, only where a GLib or ACAP function asks for them. The two booleans aren't the same: `gboolean` is a whole `int`, and C++'s `bool` a single byte.
 
 **Which size.** `choose_size()` asks VDO which frame sizes the camera offers, in NV12 and 16:9, and takes the smallest from 640x360. Asked for a size it doesn't offer, a camera may give a much bigger one, which takes longer to look at. The other lessons in this track do the same.
 
@@ -268,7 +272,7 @@ cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
 
 <!-- /exercise-steps -->
 
-TODO 1 is in the Makefile: until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads brightness 0, center #000000 and edges 0.0%: until TODOs 2 to 6, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
+TODO 1 is in the Makefile. Until it's done, the build ends with `undefined reference` errors for OpenCV, such as `cv::Mat::~Mat()`. After that the app runs, but every line reads brightness 0, center #000000 and edges 0.0%. Until TODOs 2 to 6 are done, OpenCV gets empty images and measures nothing. Stuck? Open a step's hint above, or run `./check.sh` in the `exercise` folder: it shows only the lines where your files differ from the lesson's. The finished code is in [`app/`](app/).
 
 ## Build it with AI
 
