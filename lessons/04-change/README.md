@@ -66,7 +66,7 @@ Open the settings page (**Apps -> OpenCV 4 Change -> Open**), drag a box over an
 
 ## What you should see
 
-We tested it with the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen in front of an AXIS P1465-LE, with the area around its gauge, as in the picture above. After **This is normal**:
+On our camera, we showed it the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a screen, with the area around its gauge, as in the picture above. After **This is normal**:
 
 ```text
 Saved this view as the reference

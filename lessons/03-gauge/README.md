@@ -67,7 +67,7 @@ Open the settings page (**Apps -> OpenCV 3 Gauge -> Open**), click the center, t
 
 ## What you should see
 
-We tested it with the gauge of the control panel, 0 to 10 bar, on a screen in front of an AXIS P1465-LE, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, as in the picture above, then at 8.5:
+On our camera, we showed it the gauge of the control panel, 0 to 10 bar, on a screen, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, as in the picture above, then at 8.5:
 
 ```text
 Needle at 19.3% of the scale: value 1.93 (alarm above 8)
@@ -134,10 +134,6 @@ value = config.min_value + fraction * (config.max_value - config.min_value);
 A thick needle gives several best rays side by side; the app takes the middle one. Its angle, as part of the whole scale, is the fraction: 0 at the lowest mark, 1 at the highest. On a gauge from 0 to 10 bar, a fraction of 0.47 is 4.7 bar.
 
 `atan2` gives the angles. In a picture, y grows downward, so the angles grow **clockwise**, unlike in school math.
-
-### How we tested it
-
-A real gauge isn't always at hand, so we tested `read_gauge()` on drawn gauges too: OpenCV can draw circles, lines and text. A small test program drew 126 gauges with the needle at known angles: scales of 270, 180 and 90 degrees, both directions, with noise and uneven light. The reading was never more than 0.6% off, and a gauge without a needle gave no reading. That's a good way to test any vision code: make pictures where you know the right answer.
 
 ## Try it yourself
 
