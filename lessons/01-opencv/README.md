@@ -78,14 +78,14 @@ The first build takes a few minutes longer than usual: it downloads and compiles
 ## What you should see
 
 ```text
-ocv_hello[878875]: OpenCV 4.11.0
-ocv_hello[878875]: The camera offers 2 sizes in 16:9; the smallest from 640x360 is 640x360
-ocv_hello[878875]: Frames: 640x360 NV12, row pitch 640
-ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 16.3%   [11.6 ms]
-ocv_hello[878875]: brightness 121   center #606369 (R  96 G  99 B 105)   edges 16.3%   [8.2 ms]
+ocv_hello[1193875]: OpenCV 4.11.0
+ocv_hello[1193875]: The camera lists no 16:9 size from 640x360; asking for 640x360
+ocv_hello[1193875]: Frames: 640x360 NV12, row pitch 640
+ocv_hello[1193875]: brightness  77   center #bb007f (R 187 G   0 B 127)   edges  2.2%   [8.4 ms]
+ocv_hello[1193875]: brightness  77   center #bb007e (R 187 G   0 B 126)   edges  2.2%   [4.8 ms]
 ```
 
-Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds. The app asks for the smallest frame size the camera offers from 640x360, in 16:9: on our camera, 640x360 itself. Some cameras offer nothing smaller than 1920x1080, and there the measurements take longer, about 45 ms.
+Hold something colorful in front of the middle of the picture: the center color changes. Cover the lens: brightness and edges drop to almost 0. The time in brackets is how long OpenCV took for all three measurements: a few milliseconds. The app asks for the smallest frame size the camera offers from 640x360, in 16:9. If the camera lists no 16:9 size, as in the log above, it asks for 640x360 itself. Some cameras offer nothing smaller than 1920x1080, and there the measurements take longer, about 40 ms.
 
 ## How the build works: adding OpenCV
 

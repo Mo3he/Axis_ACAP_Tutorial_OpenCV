@@ -29,6 +29,8 @@ On the settings page you click three points on the gauge: its **center**, the **
 | `Camera` | Which view to look at: `1`, or a view area such as `2` |
 | `FrameSize` | Set by the app: the size of its frames, so the page shows the same picture |
 
+![How the app finds the needle: 1, it cuts out the gauge and blurs it; 2, adaptiveThreshold marks the parts darker than their surroundings; 3, it counts the dark points on a ray from the center for each angle, and the darkest ray is the needle](images/how-it-works.webp)
+
 ## Build, install and run
 
 If you opened a new terminal, load `camera.env` first. Then stop lesson 2's app, and build, install and start this one:
@@ -61,7 +63,13 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 ```
 <!-- /tabs -->
 
-Point the camera at a gauge. No gauge at hand? Show the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet: its gauge reads 0 to 10 bar, and its controls move the needle. Or search for a picture of a pressure gauge, or draw one. A plain gauge with a dark needle on a light dial works best, and it should fill at least a third of the picture's height. If it's small in the picture, make a **view area** around it in the camera (**Video -> View areas**), and set `Camera` to that view area's number, such as `2`: the app and the page then use the zoomed-in view.
+Point the camera at a gauge. A plain gauge with a dark needle on a light dial works best, and it should fill at least a third of the picture's height. No gauge at hand? You can use:
+
+- the Industrial track's [control panel](https://axis.mohome.net/Axis_ACAP_Tutorial_Industrial/panel/) on a phone or tablet: its gauge reads 0 to 10 bar, and its controls move the needle
+- a picture of a pressure gauge from a web search
+- a drawing of one
+
+If the gauge is small in the picture, make a **view area** around it in the camera (**Video -> View areas**). Then set `Camera` to that view area's number, such as `2`. The app and the page then use the zoomed-in view.
 
 Open the settings page (**Apps -> OpenCV 3 Gauge -> Open**), click the center, the lowest mark and the highest mark, fill in the values, and press **Save**.
 
@@ -69,17 +77,18 @@ Open the settings page (**Apps -> OpenCV 3 Gauge -> Open**), click the center, t
 
 ## What you should see
 
-On our camera, we showed it the gauge of the control panel, 0 to 10 bar, on a screen, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, as in the picture above, then at 8.5:
+On our camera, we showed it the gauge of the control panel, 0 to 10 bar, on a screen, with `MinValue` 0, `MaxValue` 10 and `AlarmAbove` 8. With the needle at 2, then at 8.5:
 
 ```text
-Needle at 19.3% of the scale: value 1.93 (alarm above 8)
-Needle at 19.3% of the scale: value 1.93 (alarm above 8)
-Needle at 85.9% of the scale: value 8.59 (alarm above 8)
+Needle at 20.2% of the scale: value 2.02 (alarm above 8)
+Needle at 20.1% of the scale: value 2.01 (alarm above 8)
+Needle at 85.1% of the scale: value 8.51 (alarm above 8)
+Needle at 85.2% of the scale: value 8.52 (alarm above 8)
 Event: the value is above 8
-Needle at 85.9% of the scale: value 8.59 (alarm above 8)
+Needle at 85.2% of the scale: value 8.52 (alarm above 8)
 ```
 
-At 5 it read 5.11. If no needle is found, the log says so, with how dark the best ray was. With the gauge taken off the panel (**Stack light** in its controls):
+At 5 it read 5.05, and then the log said `Event: the value is back below 8`. If no needle is found, the log says so, with how dark the best ray was. With the gauge taken off the panel (**Stack light** in its controls):
 
 ```text
 No needle found (best ray 0% dark): check the three points
@@ -88,8 +97,6 @@ No needle found (best ray 0% dark): check the three points
 ## How the code works
 
 Open [`app/main.cpp`](app/main.cpp). The settings page, settings and the event work as in lesson 2: the camera tells the app when a setting changes. The new part is `read_gauge()`.
-
-![How the app finds the needle: 1, it cuts out the gauge and blurs it; 2, adaptiveThreshold marks the parts darker than their surroundings; 3, it counts the dark points on a ray from the center for each angle, and the darkest ray is the needle](images/how-it-works.webp)
 
 ### 1. Cut out the gauge
 
@@ -107,7 +114,13 @@ The radius is the distance from the center to the marks. The app only looks at a
 cv::adaptiveThreshold(gauge, dark, 255, cv::ADAPTIVE_THRESH_MEAN_C, cv::THRESH_BINARY_INV, block, 10);
 ```
 
-A **threshold** turns a gray picture into black and white. Here, a pixel becomes white when it is darker than the average of the pixels around it, by at least 10. Comparing with the surroundings, instead of with one fixed level, keeps working when part of the gauge is in shadow, or the light changes during the day. `block` is the size of "around": bigger than the needle is wide, or the middle of a thick needle would not count as dark.
+A **threshold** turns a gray picture into black and white. Here, a pixel becomes white when it is darker than the average of the pixels around it, by at least 10. Comparing with the surroundings, instead of with one fixed level, keeps working when part of the gauge is in shadow, or the light changes during the day. `block` is the size of "around", in pixels. The app sets it with this line:
+
+```cpp
+int block = MAX(11, (int)(radius / 2) | 1);
+```
+
+It is half the radius, but at least 11, and `| 1` makes it an odd number, which `adaptiveThreshold` needs. It is bigger than the needle is wide: if it were smaller, the middle of a thick needle would not count as dark.
 
 ### 3. Find the needle with rays
 
@@ -121,6 +134,16 @@ for (double t = -10; t <= sweep + 10; t += 0.5) {
             count++;
 ```
 
+Before the loop, the app works out the angle of the lowest mark, `start`, and `sweep`, how many degrees the needle turns from the lowest mark to the highest:
+
+```cpp
+double start       = angle_of(s.center, s.min);
+double direction   = s.clockwise ? 1 : -1;
+double sweep       = std::fmod(direction * (angle_of(s.center, s.max) - start) + 720, 360);
+```
+
+`direction` is 1 for a needle that goes clockwise, and -1 for one that goes the other way. `std::fmod(..., 360)` keeps `sweep` between 0 and 360, and the `+ 720` keeps it from going below 0. In the loop, `t` is the number of degrees from the lowest mark.
+
 The app walks from the lowest mark to the highest, half a degree at a time. For each angle, it looks at 30 points on a **ray** from the center, and counts how many are dark. The needle is the ray that is dark nearly all the way.
 
 The ray runs from a quarter of the radius to 65% of the radius: outside the hub in the middle, which is dark in every direction, and inside the marks and numbers at the edge. If even the best ray is less than 70% dark, the app says it found no needle, instead of guessing.
@@ -133,9 +156,29 @@ return CLAMP((first_best + last_best) / 2 / sweep, 0.0, 1.0);
 value = config.min_value + fraction * (config.max_value - config.min_value);
 ```
 
-A thick needle gives several best rays side by side; the app takes the middle one. Its angle, as part of the whole scale, is the fraction: 0 at the lowest mark, 1 at the highest. On a gauge from 0 to 10 bar, a fraction of 0.47 is 4.7 bar.
+A thick needle gives several best rays side by side. While the loop runs, it remembers the best count so far, and the first and last angles that reached it:
 
-`atan2` gives the angles. In a picture, y grows downward, so the angles grow **clockwise**, unlike in school math.
+```cpp
+if (count > best) {
+    best        = count;
+    first_best  = last_best = t;
+    in_best_run = true;
+} else if (count == best && in_best_run) {
+    last_best = t;
+}
+```
+
+`first_best` and `last_best` are the two edges of the needle, in degrees from the lowest mark. The app takes the middle one, `(first_best + last_best) / 2`. Divided by `sweep`, it is the fraction: 0 at the lowest mark, 1 at the highest. On a gauge from 0 to 10 bar, a fraction of 0.47 is 4.7 bar.
+
+The angles come from `atan2`, in the app's `angle_of()`:
+
+```cpp
+static double angle_of(cv::Point2d from, cv::Point2d to) {
+    return std::atan2(to.y - from.y, to.x - from.x) * 180 / CV_PI;
+}
+```
+
+`std::atan2(dy, dx)` gives the direction from one point to another, in radians; times 180 and divided by pi it is in degrees. 0 is to the right. In a picture, y grows downward, so the angles grow **clockwise**, unlike in school math.
 
 ## Try it yourself
 

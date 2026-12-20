@@ -80,15 +80,15 @@ Saved this view as the reference
 Now put something in the area, take something away, or switch off a lamp that lights it. If you show the panel on a phone or tablet, you can move the needle from 5 to 8.5 and see only a little of the area change:
 
 ```text
-2% of the area differs from the reference (event at 20%)
+1% of the area differs from the reference (event at 20%)
 ```
 
 Taking the gauge away (**Stack light** in the panel's controls) changed much more. After two seconds:
 
 ```text
-41% of the area differs from the reference (event at 20%)
+40% of the area differs from the reference (event at 20%)
 Event: the area changed
-41% of the area differs from the reference (event at 20%)
+40% of the area differs from the reference (event at 20%)
 ```
 
 Not 100%: the area also covers some of the gray panel around the gauge, which stayed the same. And with the gauge back:
@@ -159,8 +159,8 @@ That's the limit of comparing pixels with a fixed reference. It works well indoo
 ## Try it yourself
 
 1. **Ignore the light.** Before comparing, make both areas equally bright: subtract each area's average brightness (`cv::mean`) from it. A cloud then changes little, a parked car still a lot.
-2. **Learn slowly.** Instead of a fixed reference, let it follow the picture slowly with `cv::accumulateWeighted`. Slow changes, like daylight, then fade into the reference; fast ones, like a car, don't.
-3. **Where?** Find the changed part with `cv::boundingRect(different)`, and log where it is.
+2. **Learn slowly.** Instead of a fixed reference, let it follow the picture slowly with `cv::accumulateWeighted`. Slow changes, like daylight, then fade into the reference; fast ones, like a car, don't. It is called as `cv::accumulateWeighted(now, average, 0.05)`: `now` is the new picture, `average` is a `CV_32FC1` image of the same size that you make first (`cv::Mat::zeros(height, width, CV_32FC1)`), and the last number is how much of the new picture goes in each time, here 5%.
+3. **Where?** Find the changed part with `cv::boundingRect(different)`, and log where it is. It returns a `cv::Rect`, the smallest box around all the white pixels. `different` is the picture of the area only, so the box is counted from the area's top-left corner, not from the picture's.
 4. **Only for long changes.** Turn the event on only when the area has been different for a minute: a parked car, not one driving past.
 
 ## Build it with AI
