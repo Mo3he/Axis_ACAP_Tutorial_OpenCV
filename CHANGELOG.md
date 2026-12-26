@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Lessons 2 to 4 (Color, Gauge and Change 1.0.4): camera rules work with the events. AXIS OS refuses a rule on an event with more than one data field, so **Color matches**, **Gauge above limit** and **Area changed** (new topics `ColorMatchRule`, `GaugeHighRule`, `AreaChangedRule`) now have only `active`. The old events, topics `ColorMatch`, `GaugeHigh` and `AreaChanged`, are now called **...: details** and are sent as before, with their values: MQTT publication and apps that use them need no change.
 - Lessons 1 and 2 have a fill-in-the-TODO exercise (*Build it yourself*): the lesson's app with six pieces taken out, each with a hint, and `check.sh`, which shows where your files differ from the lesson's. Made by `tools/exercises.mjs`, as in the Foundations track.
 
 ## 1.0.3

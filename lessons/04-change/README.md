@@ -19,7 +19,7 @@ code: yes
 
 Lesson 2 checked one color. Often you want to know something broader: does this area look as it normally does? Is the parking space empty, the emergency exit clear, the shelf full, the gate closed?
 
-You drag a box over the area on the settings page, and press **This is normal** while it looks as it should. The app saves that view as its **reference**. Once a second it compares the area with the reference, and counts how much of it is different. When that's at least `MinChange` percent, for two seconds, a stateful event, **Area changed**, turns on.
+You drag a box over the area on the settings page, and press **This is normal** while it looks as it should. The app saves that view as its **reference**. Once a second it compares the area with the reference, and counts how much of it is different. When that's at least `MinChange` percent, for two seconds, a stateful event, **Area changed**, turns on. Camera rules use that one. The app also sends it as **Area changed: details**, with the percent, for MQTT and other apps: AXIS OS lets a rule use only an event with one data field.
 
 | Setting | What it is |
 | --- | --- |
@@ -42,7 +42,7 @@ If you opened a new terminal, load `camera.env` first. Then stop the previous ap
 cam.sh stop ocv_gauge
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/04-change
 ./build.sh
-cam.sh install build/OpenCV_4_Change_1_0_3_aarch64.eap
+cam.sh install build/OpenCV_4_Change_1_0_4_aarch64.eap
 cam.sh start ocv_change
 cam.sh logs ocv_change
 ```
@@ -56,7 +56,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_gauge"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/04-change
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_4_Change_1_0_3_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_4_Change_1_0_4_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_change"
@@ -195,6 +195,13 @@ After the change, the app always says 0% although I put a box in the area:
 > **What we saw.** Copilot converted both areas to floating point before subtracting, so negative values work. On our camera, raising the image brightness from 50 to 95 made the area 100% different before the change, and 1 to 2% after it.
 
 ## If something goes wrong
+
+<details>
+<summary><code>Something went wrong</code> when you save the rule</summary>
+
+The condition is **Area changed: details**. AXIS OS lets a rule use only an event with one data field, and that one has more. Choose **Area changed** instead.
+
+</details>
 
 <details>
 <summary>The event goes on and off with the light</summary>

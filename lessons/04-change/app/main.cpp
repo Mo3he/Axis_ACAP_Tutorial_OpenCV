@@ -171,23 +171,29 @@ static void save_reference(const char* path, const cv::Mat& reference) {
     }
 }
 
-static guint declare_event(AXEventHandler* events) {
+// Declare a stateful event, as in lesson 2. "active" is the state. AXIS OS lets
+// a camera rule use only an event with one data field, so the app declares two
+// events: one with "active" alone, and one with "percent" too, for MQTT and
+// other apps.
+static guint declare(AXEventHandler* events, const char* name, const char* nice_name,
+                     gboolean details) {
     AXEventKeyValueSet* set = ax_event_key_value_set_new();
     gboolean off            = FALSE;
-    gint zero               = 0;
     ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
                                          AX_VALUE_TYPE_STRING, NULL);
     ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
                                          NULL);
     ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
-    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "AreaChanged",
-                                         AX_VALUE_TYPE_STRING, NULL);
-    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "AreaChanged", "Area changed",
-                                          NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", name, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", name, nice_name, NULL);
     ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
     ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
-    ax_event_key_value_set_add_key_value(set, "percent", NULL, &zero, AX_VALUE_TYPE_INT, NULL);
-    ax_event_key_value_set_mark_as_data(set, "percent", NULL, NULL);
+    if (details) {
+        gint zero = 0;
+        ax_event_key_value_set_add_key_value(set, "percent", NULL, &zero, AX_VALUE_TYPE_INT, NULL);
+        ax_event_key_value_set_mark_as_data(set, "percent", NULL, NULL);
+    }
 
     guint id      = 0;
     GError* error = NULL;
@@ -199,10 +205,19 @@ static guint declare_event(AXEventHandler* events) {
     return id;
 }
 
-static void send_event(AXEventHandler* events, guint id, gboolean active, gint percent) {
-    AXEventKeyValueSet* set = ax_event_key_value_set_new();
-    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
-    ax_event_key_value_set_add_key_value(set, "percent", NULL, &percent, AX_VALUE_TYPE_INT, NULL);
+// The two events: the same state, without and with the details.
+typedef struct {
+    guint rule;     // "Area changed": on/off only, for camera rules
+    guint details;  // "Area changed: details": with the percent that differs
+} EventIds;
+
+static EventIds declare_events(AXEventHandler* events) {
+    EventIds ids = {declare(events, "AreaChangedRule", "Area changed", FALSE),
+                    declare(events, "AreaChanged", "Area changed: details", TRUE)};
+    return ids;
+}
+
+static void send_one(AXEventHandler* events, guint id, AXEventKeyValueSet* set) {
     AXEvent* event = ax_event_new2(set, NULL);
     GError* error  = NULL;
     if (!ax_event_handler_send_event(events, id, event, &error)) {
@@ -210,6 +225,14 @@ static void send_event(AXEventHandler* events, guint id, gboolean active, gint p
         g_error_free(error);
     }
     ax_event_free(event);
+}
+
+static void send_event(AXEventHandler* events, EventIds ids, gboolean active, gint percent) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    send_one(events, ids.rule, set);
+    ax_event_key_value_set_add_key_value(set, "percent", NULL, &percent, AX_VALUE_TYPE_INT, NULL);
+    send_one(events, ids.details, set);
     ax_event_key_value_set_free(set);
 }
 
@@ -266,7 +289,7 @@ int main() {
         watch_setting(params, name);
     }
     AXEventHandler* events = ax_event_handler_new();
-    guint event_id         = declare_event(events);
+    EventIds event_ids     = declare_events(events);
 
     // Frames, as in lesson 1.
     g_autoptr(VdoMap) settings = vdo_map_new();
@@ -379,11 +402,11 @@ int main() {
                 changed   = is_changed;
                 steady    = 0;
                 announced = true;
-                send_event(events, event_id, changed, percent);
+                send_event(events, event_ids, changed, percent);
                 syslog(LOG_INFO, "Event: the area %s", changed ? "changed" : "is back to normal");
             } else if (!announced && frame > FPS) {
                 announced = true;
-                send_event(events, event_id, changed, percent);
+                send_event(events, event_ids, changed, percent);
             }
         }
 
@@ -397,9 +420,10 @@ int main() {
     }
 
     if (changed) {
-        send_event(events, event_id, FALSE, percent);
+        send_event(events, event_ids, FALSE, percent);
     }
-    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_undeclare(events, event_ids.rule, NULL);
+    ax_event_handler_undeclare(events, event_ids.details, NULL);
     ax_event_handler_free(events);
     ax_parameter_free(params);
     syslog(LOG_INFO, "Stopped");

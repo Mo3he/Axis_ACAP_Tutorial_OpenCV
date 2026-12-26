@@ -18,7 +18,7 @@ code: yes
 
 Factories, boiler rooms and pump stations are full of dial gauges: pressure, temperature, level. Many are never read, because someone has to walk there. A camera can read them all day.
 
-On the settings page you click three points on the gauge: its **center**, the **lowest** mark and the **highest** mark. You type the values those marks stand for, such as 0 and 10 bar. Once a second the app finds the needle, and turns its angle into a value. When the value goes above a limit, a stateful event, **Gauge above limit**, turns on, with the value.
+On the settings page you click three points on the gauge: its **center**, the **lowest** mark and the **highest** mark. You type the values those marks stand for, such as 0 and 10 bar. Once a second the app finds the needle, and turns its angle into a value. When the value goes above a limit, a stateful event, **Gauge above limit**, turns on. Camera rules use that one. The app also sends it as **Gauge above limit: details**, with the value, for MQTT and other apps: AXIS OS lets a rule use only an event with one data field.
 
 | Setting | What it is |
 | --- | --- |
@@ -42,7 +42,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 2's app,
 cam.sh stop ocv_color
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-cam.sh install build/OpenCV_3_Gauge_1_0_3_aarch64.eap
+cam.sh install build/OpenCV_3_Gauge_1_0_4_aarch64.eap
 cam.sh start ocv_gauge
 cam.sh logs ocv_gauge
 ```
@@ -56,7 +56,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_color"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/03-gauge
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_3_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_3_Gauge_1_0_4_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_gauge"
@@ -185,7 +185,7 @@ static double angle_of(cv::Point2d from, cv::Point2d to) {
 1. **Smoother.** Average the last five readings before you log and compare the value.
 2. **Light needle.** Some gauges have a light needle on a dark dial. Add a setting that uses `THRESH_BINARY` instead of `THRESH_BINARY_INV`.
 3. **Too low, too.** Add an `AlarmBelow` setting, and a second event.
-4. **Send it.** The event carries the value. Send it to an MQTT broker with the camera's MQTT client, as in [IoT lesson 1](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/01-events-mqtt/).
+4. **Send it.** **Gauge above limit: details** carries the value. Send it to an MQTT broker with the camera's MQTT client, as in [IoT lesson 1](https://axis.mohome.net/Axis_ACAP_Tutorial_IoT/01-events-mqtt/).
 5. **See what the app sees.** When no needle is found, it helps to look at the `dark` picture from step 2. Add the `imgcodecs` module to `BUILD_LIST` in the Dockerfile, with `WITH_WEBP=ON`, and save it with `cv::imwrite("/usr/local/packages/ocv_gauge/html/dark.webp", dark)` now and then. The camera serves the app's `html` folder, so the picture is at `http://<camera address>/local/ocv_gauge/dark.webp`. Axis's gauge reader, below, saves its steps for the same reason.
 
 ## Build it with AI
@@ -220,6 +220,13 @@ The app says "No needle found" although the gauge is in view:
 > **What we saw.** Copilot averaged the readings correctly and skipped the ones without a needle. It also replaced the `Needle at` log line with `Average of 5 readings`, so the log no longer shows each single reading. It doesn't clear the readings when the settings change; old ones are gone after five seconds.
 
 ## If something goes wrong
+
+<details>
+<summary><code>Something went wrong</code> when you save the rule</summary>
+
+The condition is **Gauge above limit: details**. AXIS OS lets a rule use only an event with one data field, and that one has more. Choose **Gauge above limit** instead.
+
+</details>
 
 <details>
 <summary><code>No needle found (best ray 40% dark)</code></summary>

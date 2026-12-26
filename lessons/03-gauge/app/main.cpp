@@ -220,24 +220,29 @@ static double read_gauge(const cv::Mat& gray, const Settings& s, double* dark_pa
     return CLAMP((first_best + last_best) / 2 / sweep, 0.0, 1.0);
 }
 
-// Declare the stateful event, as in Foundations lesson 3, with the value.
-static guint declare_event(AXEventHandler* events) {
+// Declare a stateful event, as in lesson 2. "active" is the state. AXIS OS lets
+// a camera rule use only an event with one data field, so the app declares two
+// events: one with "active" alone, and one with "value" too, for MQTT and
+// other apps.
+static guint declare(AXEventHandler* events, const char* name, const char* nice_name,
+                     gboolean details) {
     AXEventKeyValueSet* set = ax_event_key_value_set_new();
     gboolean off            = FALSE;
-    gdouble zero            = 0;
     ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
                                          AX_VALUE_TYPE_STRING, NULL);
     ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
                                          NULL);
     ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
-    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "GaugeHigh",
-                                         AX_VALUE_TYPE_STRING, NULL);
-    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "GaugeHigh",
-                                          "Gauge above limit", NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", name, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", name, nice_name, NULL);
     ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
     ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
-    ax_event_key_value_set_add_key_value(set, "value", NULL, &zero, AX_VALUE_TYPE_DOUBLE, NULL);
-    ax_event_key_value_set_mark_as_data(set, "value", NULL, NULL);
+    if (details) {
+        gdouble zero            = 0;
+        ax_event_key_value_set_add_key_value(set, "value", NULL, &zero, AX_VALUE_TYPE_DOUBLE, NULL);
+        ax_event_key_value_set_mark_as_data(set, "value", NULL, NULL);
+    }
 
     guint id      = 0;
     GError* error = NULL;
@@ -249,10 +254,19 @@ static guint declare_event(AXEventHandler* events) {
     return id;
 }
 
-static void send_event(AXEventHandler* events, guint id, gboolean active, gdouble value) {
-    AXEventKeyValueSet* set = ax_event_key_value_set_new();
-    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
-    ax_event_key_value_set_add_key_value(set, "value", NULL, &value, AX_VALUE_TYPE_DOUBLE, NULL);
+// The two events: the same state, without and with the details.
+typedef struct {
+    guint rule;     // "Gauge above limit": on/off only, for camera rules
+    guint details;  // "Gauge above limit: details": with the value
+} EventIds;
+
+static EventIds declare_events(AXEventHandler* events) {
+    EventIds ids = {declare(events, "GaugeHighRule", "Gauge above limit", FALSE),
+                    declare(events, "GaugeHigh", "Gauge above limit: details", TRUE)};
+    return ids;
+}
+
+static void send_one(AXEventHandler* events, guint id, AXEventKeyValueSet* set) {
     AXEvent* event = ax_event_new2(set, NULL);
     GError* error  = NULL;
     if (!ax_event_handler_send_event(events, id, event, &error)) {
@@ -260,6 +274,14 @@ static void send_event(AXEventHandler* events, guint id, gboolean active, gdoubl
         g_error_free(error);
     }
     ax_event_free(event);
+}
+
+static void send_event(AXEventHandler* events, EventIds ids, gboolean active, gdouble value) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    send_one(events, ids.rule, set);
+    ax_event_key_value_set_add_key_value(set, "value", NULL, &value, AX_VALUE_TYPE_DOUBLE, NULL);
+    send_one(events, ids.details, set);
     ax_event_key_value_set_free(set);
 }
 
@@ -316,7 +338,7 @@ int main() {
         watch_setting(params, name);
     }
     AXEventHandler* events = ax_event_handler_new();
-    guint event_id         = declare_event(events);
+    EventIds event_ids     = declare_events(events);
 
     // Frames, as in lesson 1.
     g_autoptr(VdoMap) settings = vdo_map_new();
@@ -408,14 +430,14 @@ int main() {
                     high      = above;
                     steady    = 0;
                     announced = true;
-                    send_event(events, event_id, high, value);
+                    send_event(events, event_ids, high, value);
                     syslog(LOG_INFO, "Event: the value is %s %g", high ? "above" : "back below",
                            config.alarm_above);
                 }
             }
             if (!announced && frame > FPS) {
                 announced = true;
-                send_event(events, event_id, high, value);
+                send_event(events, event_ids, high, value);
             }
         }
 
@@ -429,9 +451,10 @@ int main() {
     }
 
     if (high) {
-        send_event(events, event_id, FALSE, value);
+        send_event(events, event_ids, FALSE, value);
     }
-    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_undeclare(events, event_ids.rule, NULL);
+    ax_event_handler_undeclare(events, event_ids.details, NULL);
     ax_event_handler_free(events);
     ax_parameter_free(params);
     syslog(LOG_INFO, "Stopped");

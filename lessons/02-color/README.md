@@ -19,7 +19,7 @@ code: yes
 
 Many checks come down to one question: is this area still the right color? A machine's status light is green, not red. A colored part is on the conveyor. A blue door is closed, so you see the door and not the room behind it.
 
-The app has a settings page with a picture from the camera. You drag a box over the area to check, and choose the color it should have: click a spot in the picture, or pick a color. Once a second the app compares the area's average color with it. While the color matches, a stateful event, **Color matches**, is on. Any camera rule can use it: record video, send a notification, switch an output.
+The app has a settings page with a picture from the camera. You drag a box over the area to check, and choose the color it should have: click a spot in the picture, or pick a color. Once a second the app compares the area's average color with it. While the color matches, a stateful event, **Color matches**, is on. Any camera rule can use it: record video, send a notification, switch an output. The app sends the same state a second time, as **Color matches: details**, which also carries the color that was seen, for MQTT and other apps. Camera rules need the first one: AXIS OS lets a rule use only an event with one data field.
 
 | Setting | What it is |
 | --- | --- |
@@ -42,7 +42,7 @@ If you opened a new terminal, load `camera.env` first. Then stop lesson 1's app,
 cam.sh stop ocv_hello
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-cam.sh install build/OpenCV_2_Color_1_0_3_aarch64.eap
+cam.sh install build/OpenCV_2_Color_1_0_4_aarch64.eap
 cam.sh start ocv_color
 cam.sh logs ocv_color
 ```
@@ -56,7 +56,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=stop&package=ocv_hello"
 cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color
 ./build.sh
-curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_3_aarch64.eap \
+curl --anyauth -u "$CAM_USER:$CAM_PASS" -F packfil=@build/OpenCV_2_Color_1_0_4_aarch64.eap \
   "http://$CAM/axis-cgi/applications/upload.cgi"
 curl --anyauth -u "$CAM_USER:$CAM_PASS" \
   "http://$CAM/axis-cgi/applications/control.cgi?action=start&package=ocv_color"
@@ -114,7 +114,7 @@ Event: the color no longer matches
 
 Choose the color again on the page to go back.
 
-To see the event, make a rule in the camera: **System -> Events -> Rules -> Add a rule**, with the condition **Application -> OpenCV 2 Color -> Color matches**, and an action such as **Send notification** or **Overlay text**, as in [Foundations lesson 3](https://axis.mohome.net/Axis_ACAP_Tutorials/03-events/).
+To see the event, make a rule in the camera: **System -> Events -> Rules -> Add a rule**, with the condition **Application -> OpenCV 2 Color -> Color matches** (not **Color matches: details**), and an action such as **Send notification** or **Overlay text**, as in [Foundations lesson 3](https://axis.mohome.net/Axis_ACAP_Tutorials/03-events/).
 
 ## How the settings page works
 
@@ -197,7 +197,7 @@ if (steady >= STEADY_SECONDS) {
     send_event(events, event_id, matching, seen_hex);
 ```
 
-The event only follows a new answer once it has lasted `STEADY_SECONDS`, two seconds. A hand waved past the area doesn't switch it off and on again. The event also carries the color that was seen, so a rule or another system can show it.
+The event only follows a new answer once it has lasted `STEADY_SECONDS`, two seconds. A hand waved past the area doesn't switch it off and on again. Each change goes to two events. **Color matches** (topic `ColorMatchRule`) has only `active`, its state, because a camera rule can only use an event with one data field. **Color matches: details** (topic `ColorMatch`) also has `color`, the color that was seen, so MQTT and other apps can show it.
 
 ### 6. Events and settings in a frame loop
 
@@ -311,6 +311,13 @@ The app says "no match" although the area hasn't changed:
 > **What we saw.** Copilot compared the hues correctly, wrapping around at red, and limited `Tolerance` to 90. But it kept the default of 30, which now allows a wide range of hues, and it didn't update the settings page, which still says 1 to 255.
 
 ## If something goes wrong
+
+<details>
+<summary><code>Something went wrong</code> when you save the rule</summary>
+
+The condition is **Color matches: details**. AXIS OS lets a rule use only an event with one data field, and that one has more. Choose **Color matches** instead.
+
+</details>
 
 <details>
 <summary>The settings page shows no picture</summary>

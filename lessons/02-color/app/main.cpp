@@ -153,9 +153,12 @@ static void to_hex(const cv::Scalar& bgr, char hex[8]) {
     snprintf(hex, 8, "#%02x%02x%02x", (int)bgr[2], (int)bgr[1], (int)bgr[0]);
 }
 
-// Declare the stateful event, as in Foundations lesson 3. "active" is the
-// state; "color" tells rules and other systems the color that was seen.
-static guint declare_event(AXEventHandler* events) {
+// Declare a stateful event, as in Foundations lesson 3. "active" is the state.
+// AXIS OS lets a camera rule use only an event with one data field, so the app
+// declares two events: one with "active" alone, and one with "color" too, which
+// tells MQTT and other apps the color that was seen.
+static guint declare(AXEventHandler* events, const char* name, const char* nice_name,
+                     gboolean details) {
     AXEventKeyValueSet* set = ax_event_key_value_set_new();
     gboolean off            = FALSE;
     ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
@@ -163,14 +166,15 @@ static guint declare_event(AXEventHandler* events) {
     ax_event_key_value_set_add_key_value(set, "topic1", "tnsaxis", APP_NAME, AX_VALUE_TYPE_STRING,
                                          NULL);
     ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", APP_NAME, APP_LABEL, NULL);
-    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", "ColorMatch",
-                                         AX_VALUE_TYPE_STRING, NULL);
-    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", "ColorMatch",
-                                          "Color matches", NULL);
+    ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", name, AX_VALUE_TYPE_STRING,
+                                         NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", name, nice_name, NULL);
     ax_event_key_value_set_add_key_value(set, "active", NULL, &off, AX_VALUE_TYPE_BOOL, NULL);
     ax_event_key_value_set_mark_as_data(set, "active", NULL, NULL);
-    ax_event_key_value_set_add_key_value(set, "color", NULL, "", AX_VALUE_TYPE_STRING, NULL);
-    ax_event_key_value_set_mark_as_data(set, "color", NULL, NULL);
+    if (details) {
+        ax_event_key_value_set_add_key_value(set, "color", NULL, "", AX_VALUE_TYPE_STRING, NULL);
+        ax_event_key_value_set_mark_as_data(set, "color", NULL, NULL);
+    }
 
     guint id      = 0;
     GError* error = NULL;
@@ -182,10 +186,19 @@ static guint declare_event(AXEventHandler* events) {
     return id;
 }
 
-static void send_event(AXEventHandler* events, guint id, gboolean active, const char* color) {
-    AXEventKeyValueSet* set = ax_event_key_value_set_new();
-    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
-    ax_event_key_value_set_add_key_value(set, "color", NULL, color, AX_VALUE_TYPE_STRING, NULL);
+// The two events: the same state, without and with the details.
+typedef struct {
+    guint rule;     // "Color matches": on/off only, for camera rules
+    guint details;  // "Color matches: details": with the color seen
+} EventIds;
+
+static EventIds declare_events(AXEventHandler* events) {
+    EventIds ids = {declare(events, "ColorMatchRule", "Color matches", FALSE),
+                    declare(events, "ColorMatch", "Color matches: details", TRUE)};
+    return ids;
+}
+
+static void send_one(AXEventHandler* events, guint id, AXEventKeyValueSet* set) {
     AXEvent* event = ax_event_new2(set, NULL);
     GError* error  = NULL;
     if (!ax_event_handler_send_event(events, id, event, &error)) {
@@ -193,6 +206,14 @@ static void send_event(AXEventHandler* events, guint id, gboolean active, const 
         g_error_free(error);
     }
     ax_event_free(event);
+}
+
+static void send_event(AXEventHandler* events, EventIds ids, gboolean active, const char* color) {
+    AXEventKeyValueSet* set = ax_event_key_value_set_new();
+    ax_event_key_value_set_add_key_value(set, "active", NULL, &active, AX_VALUE_TYPE_BOOL, NULL);
+    send_one(events, ids.rule, set);
+    ax_event_key_value_set_add_key_value(set, "color", NULL, color, AX_VALUE_TYPE_STRING, NULL);
+    send_one(events, ids.details, set);
     ax_event_key_value_set_free(set);
 }
 
@@ -249,7 +270,7 @@ int main() {
         watch_setting(params, name);
     }
     AXEventHandler* events = ax_event_handler_new();
-    guint event_id         = declare_event(events);
+    EventIds event_ids     = declare_events(events);
 
     // 1. Frames, as in lesson 1.
     g_autoptr(VdoMap) settings = vdo_map_new();
@@ -370,13 +391,13 @@ int main() {
                 matching  = match;
                 steady    = 0;
                 announced = true;
-                send_event(events, event_id, matching, seen_hex);
+                send_event(events, event_ids, matching, seen_hex);
                 syslog(LOG_INFO, "Event: the color %s", matching ? "matches" : "no longer matches");
             } else if (!announced && frame > FPS) {
                 // Tell the camera the starting state once the declaration is
                 // in place, a second after the start.
                 announced = true;
-                send_event(events, event_id, matching, seen_hex);
+                send_event(events, event_ids, matching, seen_hex);
             }
         }
 
@@ -390,9 +411,10 @@ int main() {
     }
 
     if (matching) {
-        send_event(events, event_id, FALSE, "");
+        send_event(events, event_ids, FALSE, "");
     }
-    ax_event_handler_undeclare(events, event_id, NULL);
+    ax_event_handler_undeclare(events, event_ids.rule, NULL);
+    ax_event_handler_undeclare(events, event_ids.details, NULL);
     ax_event_handler_free(events);
     ax_parameter_free(params);
     syslog(LOG_INFO, "Stopped");
