@@ -412,9 +412,12 @@ int main() {
     if (matching) {
         send_event(events, event_ids, FALSE, "");
     }
-    ax_event_handler_undeclare(events, event_ids.rule, NULL);
-    ax_event_handler_undeclare(events, event_ids.details, NULL);
-    ax_event_handler_free(events);
+    // The main loop sends the events, so give it a turn for this last one.
+    while (g_main_context_iteration(NULL, FALSE)) {
+    }
+    // The events are not undeclared here, nor the handler freed: with the main
+    // loop stopped, those calls wait 2 seconds for each event. The camera
+    // removes the events when the app is gone.
     ax_parameter_free(params);
     syslog(LOG_INFO, "Stopped");
     return EXIT_SUCCESS;
