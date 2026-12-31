@@ -177,6 +177,8 @@ if (!config.have_color) {
 
 An app can change its own settings with `ax_parameter_set`, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when `Color` is empty, for example when you set it with `cam.sh set ocv_color Color ""`, it takes the area's current color as the target, and saves it. `save_setting()` also puts the new color in `settings_now` straight away, so the next frame uses it.
 
+The app must not save while the camera is still sending it changes. The camera sends them one by one and waits for the app each time, and `ax_parameter_set` waits for the camera: both would stand still for 20 seconds per setting. So the loop acts on new settings only once `settings_settled()` says that none came for half a second.
+
 ### 4. Compare
 
 ```cpp

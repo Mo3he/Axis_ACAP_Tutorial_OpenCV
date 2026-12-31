@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Lessons 2 to 4 and the lesson 2 exercise: the last "off" event of an app that stops now arrives, so a camera rule no longer stays on after the app is gone. The app also stops about 4 seconds sooner: it no longer undeclares its events at stop, which waits 2 seconds for each one.
+- Lessons 2 and 4 (Color and Change): saving several settings at once could make the app stand still for 20 seconds or more, when it saved the learned color, or `NewReference`, while the camera was still sending it the other settings. It now waits until the camera is done.
 - Lessons 2 to 4 (Color, Gauge and Change 1.0.4): camera rules work with the events. AXIS OS refuses a rule on an event with more than one data field, so **Color matches**, **Gauge above limit** and **Area changed** (new topics `ColorMatchRule`, `GaugeHighRule`, `AreaChangedRule`) now have only `active`. The old events, topics `ColorMatch`, `GaugeHigh` and `AreaChanged`, are now called **...: details** and are sent as before, with their values: MQTT publication and apps that use them need no change.
 - Lessons 1 and 2 have a fill-in-the-TODO exercise (*Build it yourself*): the lesson's app with six pieces taken out, each with a hint, and `check.sh`, which shows where your files differ from the lesson's. Made by `tools/exercises.mjs`, as in the Foundations track.
 

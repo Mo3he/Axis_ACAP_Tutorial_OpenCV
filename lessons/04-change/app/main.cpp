@@ -58,11 +58,22 @@ static void on_signal(int) {
 // and the camera calls on_setting() with each new value. The call comes from
 // g_main_context_iteration() in the frame loop.
 static std::map<std::string, std::string> settings_now;
+static gint64 last_setting = 0;  // when the camera last sent one, in microseconds
 
 static void on_setting(const gchar* name, const gchar* value, gpointer) {
     // The name comes as root.<app>.<setting>.
     const char* dot                    = strrchr(name, '.');
     settings_now[dot ? dot + 1 : name] = value ? value : "";
+    last_setting                       = g_get_monotonic_time();
+}
+
+// A settings page can save several settings at once, and the camera sends them
+// one by one, waiting for the app each time. If the app saves a setting of its
+// own in between, it waits for the camera while the camera waits for the app:
+// 20 seconds for each setting still to come. So the app first lets the camera
+// finish: true once no setting came for half a second.
+static bool settings_settled() {
+    return g_get_monotonic_time() - last_setting > G_USEC_PER_SEC / 2;
 }
 
 static void watch_setting(AXParameter* params, const char* name) {
@@ -360,7 +371,7 @@ int main() {
         while (g_main_context_iteration(NULL, FALSE)) {
         }
 
-        if (frame++ % FPS == 0) {
+        if (frame++ % FPS == 0 && settings_settled()) {
             // Another camera view: exit, and the camera starts the app again
             // (runMode respawn), with a stream from the new view.
             if (read_camera() != camera) {
