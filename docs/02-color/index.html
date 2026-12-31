@@ -225,6 +225,7 @@ cv::Scalar seen = cv::mean(area_bgr);</code></pre></div>
 if (!config.have_color) {
     if (!save_setting(params, &quot;Color&quot;, seen_hex, &amp;perror)) {</code></pre></div>
 <p>An app can change its own settings with <code>ax_parameter_set</code>, and the camera keeps them. This app does it twice: at the start it saves the size of its frames, for the page. And when <code>Color</code> is empty, for example when you set it with <code>cam.sh set ocv_color Color &quot;&quot;</code>, it takes the area&#39;s current color as the target, and saves it. <code>save_setting()</code> also puts the new color in <code>settings_now</code> straight away, so the next frame uses it.</p>
+<p>The app must not save while the camera is still sending it changes. The camera sends them one by one and waits for the app each time, and <code>ax_parameter_set</code> waits for the camera: both would stand still for 20 seconds per setting. So the loop acts on new settings only once <code>settings_settled()</code> says that none came for half a second.</p>
 <h3 id="4-compare"><a class="anchor" href="#4-compare" aria-hidden="true">#</a>4. Compare</h3>
 <div class="code"><span class="lang">cpp</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>for (int i = 0; i &lt; 3; i++) {
     difference = MAX(difference, (int)std::fabs(seen[i] - config.color[i]));
