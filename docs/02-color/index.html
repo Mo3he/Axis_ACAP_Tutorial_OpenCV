@@ -153,7 +153,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/OpenCV_2_Col
   &quot;http://$CAM/axis-cgi/applications/upload.cgi&quot;
 curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=ocv_color&quot;</code></pre></div>
-</div></div><p>Then open the settings page: in the camera&#39;s web page, go to <strong>Apps</strong>, and click <strong>Open</strong> on <strong>OpenCV 2 Color</strong>. Or go straight to <code>http://&lt;camera address&gt;/local/ocv_color/index.html</code>.</p>
+</div></div>
+<p>Then open the settings page: in the camera&#39;s web page, go to <strong>Apps</strong>, and click <strong>Open</strong> on <strong>OpenCV 2 Color</strong>. Or go straight to <code>http://&lt;camera address&gt;/local/ocv_color/index.html</code>.</p>
 <figure><img src="images/page.webp?v=14db99a111" alt="The settings page: a picture of the Industrial track&#39;s control panel from the camera, with the area over the lit green lamp of its stack light, #57f057 as the target color, and the log saying match" loading="lazy"></figure>
 <p>Drag a box over something with a clear color. Click a spot in it to take its color, or choose one with the color picker. Then press <strong>Save</strong>.</p>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
@@ -168,7 +169,8 @@ Event: the color no longer matches</code></pre></div>
 <p><code>cam.sh&nbsp;set</code> sets one setting of the app, here <code>Color</code>.</p>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode &#39;root.ocv_color.Color=#ff0000&#39;</code></pre></div>
-</div></div><p>With the green lamp lit again:</p>
+</div></div>
+<p>With the green lamp lit again:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>Area #50f850, target #ff0000, difference 248 (tolerance 30): no match
 Area #50f750, target #ff0000, difference 247 (tolerance 30): no match
 Event: the color no longer matches</code></pre></div>
@@ -254,32 +256,40 @@ if (steady &gt;= STEADY_SECONDS) {
 <p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build and install it as before:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/02-color/exercise
 ./build.sh</code></pre></div>
-<!-- exercise-steps --><ol>
+<!-- exercise-steps -->
+<ol>
 <li><p><code>app/main.cpp</code>: Keep the new value in settings_now, under the setting&#39;s short name: the part after the last dot. value can be NULL: then store an empty string.</p>
-<details><summary>Hint</summary><p>strrchr() finds the last dot; the short name starts one character after it. settings_now is a std::map, so settings_now[key] = value adds or replaces.</p>
+<details><summary>Hint</summary>
+<p>strrchr() finds the last dot; the short name starts one character after it. settings_now is a std::map, so settings_now[key] = value adds or replaces.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Ask the camera to call on_setting() whenever this setting changes, with ax_parameter_register_callback(). If that fails, log a warning with the error&#39;s message and free the error.</p>
-<details><summary>Hint</summary><p>The arguments are params, the setting&#39;s name, the callback, user data (NULL: on_setting needs none) and &amp;error.</p>
+<details><summary>Hint</summary>
+<p>The arguments are params, the setting&#39;s name, the callback, user data (NULL: on_setting needs none) and &amp;error.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Turn the percentages x, y, w and h into a cv::Rect in pixels, and keep only the part inside the picture.</p>
-<details><summary>Hint</summary><p>x and w are percent of width, y and h of height. For two rectangles, &amp; is the part they share: area &amp;= the whole picture.</p>
+<details><summary>Hint</summary>
+<p>x and w are percent of width, y and h of height. For two rectangles, &amp; is the part they share: area &amp;= the whole picture.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Turn only the area into color, in area_bgr: make its corners even (&amp; ~1), then cv::cvtColorTwoPlane() of that part of gray and the same part of uv, at half the size.</p>
-<details><summary>Hint</summary><p>Each U, V pair covers 2x2 pixels, so the area must start and end on even pixels, and its UV part is cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2).</p>
+<details><summary>Hint</summary>
+<p>Each U, V pair covers 2x2 pixels, so the area must start and end on even pixels, and its UV part is cv::Rect(a.x / 2, a.y / 2, a.width / 2, a.height / 2).</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: The difference is the biggest of the three: blue, green and red, each the distance between seen and config.color.</p>
-<details><summary>Hint</summary><p>std::fabs() gives the distance, whichever is bigger. Loop over i from 0 to 2 and keep the biggest with MAX().</p>
+<details><summary>Hint</summary>
+<p>std::fabs() gives the distance, whichever is bigger. Loop over i from 0 to 2 and keep the biggest with MAX().</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Count in steady how many seconds in a row the answer, match, has differed from matching: back to 0 as soon as they agree.</p>
-<details><summary>Hint</summary><p>The code runs once a second, so one more each time is one more second. The if below switches matching once steady reaches STEADY_SECONDS.</p>
+<details><summary>Hint</summary>
+<p>The code runs once a second, so one more each time is one more second. The if below switches matching once steady reaches STEADY_SECONDS.</p>
 </details></li>
 </ol>
-<!-- /exercise-steps --><p>With the TODOs open, the exercise builds, with warnings, such as a warning that <code>on_setting</code> is defined but not used. The app runs, and every second logs <code>Area #000000, target #000000, difference 0 (tolerance 30): match</code>: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page&#39;s changes don&#39;t reach the app. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/02-color/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
+<!-- /exercise-steps -->
+<p>With the TODOs open, the exercise builds, with warnings, such as a warning that <code>on_setting</code> is defined but not used. The app runs, and every second logs <code>Area #000000, target #000000, difference 0 (tolerance 30): match</code>: until TODO 4 the area is empty, so every color is black. Until TODOs 1 and 2, the settings page&#39;s changes don&#39;t reach the app. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/02-color/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
@@ -298,14 +308,22 @@ if (steady &gt;= STEADY_SECONDS) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>Something went wrong</code> when you save the rule</summary><p>The condition is <strong>Color matches: details</strong>. AXIS OS lets a rule use only an event with one data field, and that one has more. Choose <strong>Color matches</strong> instead.</p>
-</details><details>
-<summary>The settings page shows no picture</summary><p>The page asks for a picture of the size in <code>FrameSize</code>, which the app saves when it starts. The app&#39;s log says which size it chose: <code>the smallest from 640x360 is ...</code>. Open <code>http://&lt;camera address&gt;/axis-cgi/jpg/image.cgi?resolution=&lt;that size&gt;</code> in the browser to see the camera&#39;s answer.</p>
-</details><details>
-<summary>It never matches, or always matches</summary><p>Look at the log: the difference tells you how far off the color is. Raise <code>Tolerance</code> if the light changes a lot, lower it if two colors are close. Take the color again when the area looks right.</p>
-</details><details>
-<summary>The page says <em>Could not save</em></summary><p>Only administrators may change settings. Log in to the camera as an administrator.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary><code>Something went wrong</code> when you save the rule</summary>
+<p>The condition is <strong>Color matches: details</strong>. AXIS OS lets a rule use only an event with one data field, and that one has more. Choose <strong>Color matches</strong> instead.</p>
+</details>
+<details>
+<summary>The settings page shows no picture</summary>
+<p>The page asks for a picture of the size in <code>FrameSize</code>, which the app saves when it starts. The app&#39;s log says which size it chose: <code>the smallest from 640x360 is ...</code>. Open <code>http://&lt;camera address&gt;/axis-cgi/jpg/image.cgi?resolution=&lt;that size&gt;</code> in the browser to see the camera&#39;s answer.</p>
+</details>
+<details>
+<summary>It never matches, or always matches</summary>
+<p>Look at the log: the difference tells you how far off the color is. Raise <code>Tolerance</code> if the light changes a lot, lower it if two colors are close. Take the color again when the area looks right.</p>
+</details>
+<details>
+<summary>The page says <em>Could not save</em></summary>
+<p>Only administrators may change settings. Log in to the camera as an administrator.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the same thing, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv" target="_blank" rel="noopener"><code>using-opencv</code></a>: building OpenCV and filtering frames with it.</li>

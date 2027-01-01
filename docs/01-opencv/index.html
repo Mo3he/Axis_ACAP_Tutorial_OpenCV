@@ -144,7 +144,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
 # cam.sh follow repeats this every 2 seconds and prints only new lines
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i ocv_hello</code></pre></div>
-</div></div><p>The first build takes a few minutes longer than usual: it downloads and compiles OpenCV. Later builds, of every lesson in this track, reuse that step.</p>
+</div></div>
+<p>The first build takes a few minutes longer than usual: it downloads and compiles OpenCV. Later builds, of every lesson in this track, reuse that step.</p>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>ocv_hello[1193875]: OpenCV 4.11.0
 ocv_hello[1193875]: The camera lists no 16:9 size from 640x360; asking for 640x360
@@ -252,32 +253,40 @@ double edge_percent = 100.0 * cv::countNonZero(edges) / (width * height);</code>
 <p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build and install it as before:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_OpenCV/lessons/01-opencv/exercise
 ./build.sh</code></pre></div>
-<!-- exercise-steps --><ol>
+<!-- exercise-steps -->
+<ol>
 <li><p><code>app/Makefile</code>: Link OpenCV: add $(shell pkg-config --static --libs opencv4) before the other libraries. --static asks for everything a static OpenCV needs.</p>
-<details><summary>Hint</summary><p>CXXFLAGS above already asks pkg-config for OpenCV&#39;s headers (--cflags opencv4). The libraries come from --libs, and the order matters: OpenCV first, then what it needs.</p>
+<details><summary>Hint</summary>
+<p>CXXFLAGS above already asks pkg-config for OpenCV&#39;s headers (--cflags opencv4). The libraries come from --libs, and the order matters: OpenCV first, then what it needs.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Wrap the frame in two cv::Mat without copying it: gray, the Y plane, one byte per pixel (CV_8UC1); and uv, half as wide and high, two bytes per pixel (CV_8UC2), starting pitch * height bytes into data. In both, each row is pitch bytes long.</p>
-<details><summary>Hint</summary><p>cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height.</p>
+<details><summary>Hint</summary>
+<p>cv::Mat(rows, cols, type, data, step): rows come first, and step is the row pitch in bytes. Cast to size_t before multiplying pitch by height.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Turn the two planes into one color image in bgr with cv::cvtColorTwoPlane() and the conversion cv::COLOR_YUV2BGR_NV12.</p>
-<details><summary>Hint</summary><p>The arguments are the Y plane, the UV plane, the result and the conversion. OpenCV makes bgr the right size itself.</p>
+<details><summary>Hint</summary>
+<p>The arguments are the Y plane, the UV plane, the result and the conversion. OpenCV makes bgr the right size itself.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: The brightness: the average of the gray image, with cv::mean().</p>
-<details><summary>Hint</summary><p>cv::mean() returns a cv::Scalar, one average per channel. gray has one channel: [0].</p>
+<details><summary>Hint</summary>
+<p>cv::mean() returns a cv::Scalar, one average per channel. gray has one channel: [0].</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: The color in the middle: a cv::Rect of 40 by 40 pixels around the center of the picture, and cv::mean() of that part of bgr.</p>
-<details><summary>Hint</summary><p>cv::Rect(x, y, width, height) starts at its top-left corner. bgr(rect) is a view of that part of the image, not a copy.</p>
+<details><summary>Hint</summary>
+<p>cv::Rect(x, y, width, height) starts at its top-left corner. bgr(rect) is a view of that part of the image, not a copy.</p>
 </details>
 </li>
 <li><p><code>app/main.cpp</code>: Mark the edges of gray in edges with cv::Canny(), with the thresholds 50 and 150.</p>
-<details><summary>Hint</summary><p>Canny works on a gray image and writes white (255) where it finds an edge; cv::countNonZero() on the next line counts them.</p>
+<details><summary>Hint</summary>
+<p>Canny works on a gray image and writes white (255) where it finds an edge; cv::countNonZero() on the next line counts them.</p>
 </details></li>
 </ol>
-<!-- /exercise-steps --><p>TODO 1 is in the Makefile. Until it&#39;s done, the build ends with <code>undefined&nbsp;reference</code> errors for OpenCV, such as <code>cv::Mat::~Mat()</code>. After that the app runs, but every line reads brightness 0, center #000000 and edges 0.0%. Until TODOs 2 to 6 are done, OpenCV gets empty images and measures nothing. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/01-opencv/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
+<!-- /exercise-steps -->
+<p>TODO 1 is in the Makefile. Until it&#39;s done, the build ends with <code>undefined&nbsp;reference</code> errors for OpenCV, such as <code>cv::Mat::~Mat()</code>. After that the app runs, but every line reads brightness 0, center #000000 and edges 0.0%. Until TODOs 2 to 6 are done, OpenCV gets empty images and measures nothing. Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_OpenCV/tree/main/lessons/01-opencv/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
@@ -296,10 +305,14 @@ double edge_percent = 100.0 * cv::countNonZero(edges) / (width * height);</code>
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary>The build fails while compiling OpenCV</summary><p>The download may have failed, or the checksum didn&#39;t match: check your internet connection and try again. If you changed <code>OPENCV_VERSION</code>, change <code>OPENCV_SHA256</code> to that version&#39;s checksum too.</p>
-</details><details>
-<summary><code>Could not create the VDO stream</code></summary><p>Check that the manifest asks for the <code>video</code> group: without it, the app isn&#39;t allowed to read video.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary>The build fails while compiling OpenCV</summary>
+<p>The download may have failed, or the checksum didn&#39;t match: check your internet connection and try again. If you changed <code>OPENCV_VERSION</code>, change <code>OPENCV_SHA256</code> to that version&#39;s checksum too.</p>
+</details>
+<details>
+<summary><code>Could not create the VDO stream</code></summary>
+<p>Check that the manifest asks for the <code>video</code> group: without it, the app isn&#39;t allowed to read video.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the same thing, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/using-opencv" target="_blank" rel="noopener"><code>using-opencv</code></a>: building OpenCV and filtering frames with it.</li>
